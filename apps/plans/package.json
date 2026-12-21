@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "oxlint --deny-warnings",
+    "fix": "oxlint --fix",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "oxlint": "catalog:"
+  }
+}

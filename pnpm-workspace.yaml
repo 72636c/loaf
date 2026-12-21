@@ -1,0 +1,20 @@
+blockExoticSubdeps: true
+minimumReleaseAge: 4320
+minimumReleaseAgeExcludePrune: true
+pnpmfile: []
+strictDepBuilds: true
+trustPolicy: no-downgrade
+trustPolicyExcludePrune: true
+verifyDepsBeforeRun: error
+
+include:
+  ./pnpm-catalog.yaml:
+    - catalog
+  ./pnpm-exceptions.yaml:
+    - allowBuilds
+    - minimumReleaseAgeExclude
+    - overrides
+    - trustPolicyExclude
+
+packages:
+  - ./apps/*
