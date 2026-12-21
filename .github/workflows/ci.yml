@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_LOCKED: '1'
+
+permissions: {}
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@v0.11.1
+        with:
+          allowed-domains: |
+            api.github.com
+            github.com
+            mise-versions.jdx.dev
+            nodejs.org
+            objects.githubusercontent.com
+            registry.npmjs.org
+            release-assets.githubusercontent.com
+            tuf-repo-cdn.sigstore.dev
+            tuf-repo.github.com
+          collect-process-info: 'false'
+          egress-policy: block
+          enable-sudo: 'false'
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@v6.1.0
+        with:
+          key: mise-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
+          path: ~/.cache/mise/downloads-cas
+
+      - uses: jdx/mise-action@v5.6.1
+        with:
+          cache: false
+          sha256: c62afb6a98df20fb9c874c69df6deea0e22390a47e3f5360c1a8977741307740
+          version: 2026.12.7
+
+      - run: mise run install
+
+      - run: mise run check
+
+      - run: mise run test

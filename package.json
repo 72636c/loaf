@@ -1,0 +1,25 @@
+{
+  "name": "loaf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "pnpm --recursive run check && oxfmt --check",
+    "fix": "pnpm --recursive run fix && oxfmt --write",
+    "test": "pnpm --recursive run test"
+  },
+  "devDependencies": {
+    "oxfmt": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "error"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26",
+      "onFail": "error"
+    }
+  }
+}
