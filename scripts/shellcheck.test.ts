@@ -2,30 +2,31 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { it } from 'node:test';
+
+import { expect, it } from 'vitest';
 
 const script = join(import.meta.dirname, 'shellcheck.ts');
 
-void it('fails when Git cannot list files', (t) => {
+it('fails when Git cannot list files', () => {
   const env = { GIT_CONFIG_COUNT: '1' };
 
   const result = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
 
-  t.assert.notEqual(result.status, 0);
-  t.assert.match(result.stderr, /missing config key GIT_CONFIG_KEY_0/);
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('missing config key GIT_CONFIG_KEY_0');
 });
 
-void it('checks untracked .sh files', (t) => {
+it('checks untracked .sh files', ({ onTestFinished }) => {
   const cwd = mkdtempSync(join(tmpdir(), 'loaf-shellcheck-'));
-  t.after(() => rmSync(cwd, { recursive: true }));
+  onTestFinished(() => rmSync(cwd, { recursive: true }));
 
   const init = spawnSync('git', ['init', '-q'], { cwd, encoding: 'utf8' });
-  t.assert.equal(init.status, 0, init.stderr);
+  expect(init.status, init.stderr).toBe(0);
 
   writeFileSync(join(cwd, 'example.sh'), '#!/bin/sh\necho $value\n');
 
   const result = spawnSync(process.execPath, [script], { cwd, encoding: 'utf8' });
 
-  t.assert.equal(result.status, 1, result.stderr);
-  t.assert.match(result.stdout, /SC2086/);
+  expect(result.status, result.stderr).toBe(1);
+  expect(result.stdout).toContain('SC2086');
 });

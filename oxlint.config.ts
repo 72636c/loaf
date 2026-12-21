@@ -13,8 +13,9 @@ export default defineConfig({
     reportUnusedDisableDirectives: 'error',
     typeAware: true,
   },
-  plugins: ['import', 'node', 'oxc', 'promise', 'typescript', 'unicorn'],
+  plugins: ['import', 'node', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
   rules: {
     'loaf/no-unnecessary-template': 'error',
+    'vitest/valid-expect': ['error', { maxArgs: 2 }],
   },
 });
