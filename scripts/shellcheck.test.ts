@@ -15,14 +15,14 @@ void it('fails when Git cannot list files', (t) => {
   t.assert.match(result.stderr, /missing config key GIT_CONFIG_KEY_0/);
 });
 
-void it(`checks untracked .sh files`, (t) => {
+void it('checks untracked .sh files', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'loaf-shellcheck-'));
   t.after(() => rmSync(cwd, { recursive: true }));
 
   const init = spawnSync('git', ['init', '-q'], { cwd, encoding: 'utf8' });
   t.assert.equal(init.status, 0, init.stderr);
 
-  writeFileSync(join(cwd, `example.sh`), '#!/bin/sh\necho $value\n');
+  writeFileSync(join(cwd, 'example.sh'), '#!/bin/sh\necho $value\n');
 
   const result = spawnSync(process.execPath, [script], { cwd, encoding: 'utf8' });
 
