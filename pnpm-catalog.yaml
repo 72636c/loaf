@@ -1,4 +1,5 @@
 catalog:
+  '@oxlint/plugins': 1.98.0
   '@types/node': 26.6.12
   oxfmt: 0.83.0
   oxlint: 1.98.0
