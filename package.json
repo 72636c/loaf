@@ -5,7 +5,7 @@
   "scripts": {
     "check": "node scripts/shellcheck.ts && oxfmt --check && oxlint --deny-warnings && tsc --noEmit",
     "fix": "oxfmt --write && oxlint --fix",
-    "test": "node --test"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",
@@ -13,7 +13,8 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsrs": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "devEngines": {
     "packageManager": {

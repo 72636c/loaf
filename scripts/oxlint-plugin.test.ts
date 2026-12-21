@@ -2,9 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { describe, it } from 'node:test';
 
 import { RuleTester } from 'oxlint/plugins-dev';
+import { describe, expect, it } from 'vitest';
 
 import plugin from './oxlint-plugin.ts';
 
@@ -67,15 +67,15 @@ new RuleTester().run('no-unnecessary-template', plugin.rules['no-unnecessary-tem
 const root = resolve(import.meta.dirname, '..');
 const oxlint = new URL('./bin/oxlint', import.meta.resolve('oxlint/package.json')).href;
 
-void it('loads the rule across Oxlint configurations', (t) => {
+it('loads the rule across Oxlint configurations', ({ onTestFinished }) => {
   const cwd = mkdtempSync(join(tmpdir(), 'loaf-oxlint-'));
-  t.after(() => rmSync(cwd, { recursive: true }));
+  onTestFinished(() => rmSync(cwd, { recursive: true }));
 
   const configs = globSync('**/oxlint.config.ts', {
     cwd: root,
     exclude: ['**/node_modules/**'],
   });
-  t.assert.notEqual(configs.length, 0, 'No Oxlint configurations found');
+  expect(configs.length, 'No Oxlint configurations found').not.toBe(0);
 
   for (const config of configs) {
     const files = [
@@ -95,9 +95,9 @@ void it('loads the rule across Oxlint configurations', (t) => {
       ...files.map((file) => file.path),
     ];
     const fix = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' });
-    t.assert.equal(fix.status, 0, fix.stderr || fix.stdout);
+    expect(fix.status, fix.stderr || fix.stdout).toBe(0);
     for (const file of files) {
-      t.assert.equal(readFileSync(file.path, 'utf8'), `export const message = ${file.output};\n`);
+      expect(readFileSync(file.path, 'utf8')).toBe(`export const message = ${file.output};\n`);
     }
   }
 });

@@ -4,11 +4,12 @@
   "scripts": {
     "check": "oxlint --deny-warnings",
     "fix": "oxlint --fix",
-    "test": "node --test"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "oxlint": "catalog:",
-    "tsrs": "catalog:"
+    "tsrs": "catalog:",
+    "vitest": "catalog:"
   }
 }

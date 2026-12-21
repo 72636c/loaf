@@ -1,5 +1,5 @@
-import { type TestContext, test } from 'node:test';
+import { expect, test } from 'vitest';
 
-void test('example', (t: TestContext) => {
-  t.assert.strictEqual(1 + 1, 2);
+test('example', () => {
+  expect(1 + 1).toBe(2);
 });
