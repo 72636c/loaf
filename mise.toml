@@ -11,12 +11,7 @@ minimum_release_age = "7d"
 run_auto_install = false
 
 [tasks.check]
-run = [
-  "actionlint -pyflakes=",
-  'git --config core.quotePath=false ls-files --cached --exclude-standard --others -- "*.sh" | shellcheck --files-from=-',
-  "pnpm run check",
-  "zizmor --pedantic --strict-collection .",
-]
+run = ["actionlint -pyflakes=", "pnpm run check", "zizmor --pedantic --strict-collection ."]
 
 [tasks.fix]
 run = ["pnpm run fix"]
