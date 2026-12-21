@@ -3,12 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "pnpm --recursive run check && oxfmt --check",
-    "fix": "pnpm --recursive run fix && oxfmt --write",
-    "test": "pnpm --recursive run test"
+    "check": "node scripts/shellcheck.ts && oxfmt --check && oxlint --deny-warnings && tsc --noEmit",
+    "fix": "oxfmt --write && oxlint --fix",
+    "test": "node --test"
   },
   "devDependencies": {
-    "oxfmt": "catalog:"
+    "@types/node": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:"
   },
   "devEngines": {
     "packageManager": {
