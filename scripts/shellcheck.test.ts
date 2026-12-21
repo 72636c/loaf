@@ -6,7 +6,7 @@ import { it } from 'node:test';
 
 const script = join(import.meta.dirname, 'shellcheck.ts');
 
-it('fails when Git cannot list files', (t) => {
+void it('fails when Git cannot list files', (t) => {
   const env = { GIT_CONFIG_COUNT: '1' };
 
   const result = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
@@ -15,7 +15,7 @@ it('fails when Git cannot list files', (t) => {
   t.assert.match(result.stderr, /missing config key GIT_CONFIG_KEY_0/);
 });
 
-it(`checks untracked .sh files`, (t) => {
+void it(`checks untracked .sh files`, (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'loaf-shellcheck-'));
   t.after(() => rmSync(cwd, { recursive: true }));
 
