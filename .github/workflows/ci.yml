@@ -33,11 +33,13 @@ jobs:
           allowed-domains: |
             api.github.com
             github.com
+            mise-versions.jdx.dev
             nodejs.org
             objects.githubusercontent.com
             registry.npmjs.org
             release-assets.githubusercontent.com
             tuf-repo-cdn.sigstore.dev
+            tuf-repo.github.com
           collect-process-info: 'false'
           egress-policy: block
           enable-sudo: 'false'
