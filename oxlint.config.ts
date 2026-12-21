@@ -8,6 +8,7 @@ export default defineConfig({
   },
   options: {
     reportUnusedDisableDirectives: 'error',
+    typeAware: true,
   },
   plugins: ['import', 'node', 'oxc', 'promise', 'typescript', 'unicorn'],
 });
