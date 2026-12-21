@@ -17,7 +17,7 @@ it('fails when Git cannot list files', (t) => {
 
 it(`checks untracked .sh files`, (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'loaf-shellcheck-'));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  t.after(() => rmSync(cwd, { recursive: true }));
 
   const init = spawnSync('git', ['init', '-q'], { cwd, encoding: 'utf8' });
   t.assert.equal(init.status, 0, init.stderr);
