@@ -17,4 +17,4 @@ include:
     - trustPolicyExclude
 
 packages:
-  - ./apps/*
+  - apps/*
