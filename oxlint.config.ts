@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import { defineConfig } from 'oxlint';
 
 export default defineConfig({
@@ -6,9 +8,13 @@ export default defineConfig({
     perf: 'warn',
     suspicious: 'warn',
   },
+  jsPlugins: [resolve(import.meta.dirname, 'scripts', 'oxlint-plugin.ts')],
   options: {
     reportUnusedDisableDirectives: 'error',
     typeAware: true,
   },
   plugins: ['import', 'node', 'oxc', 'promise', 'typescript', 'unicorn'],
+  rules: {
+    'loaf/no-unnecessary-template': 'error',
+  },
 });
