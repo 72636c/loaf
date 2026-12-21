@@ -15,9 +15,7 @@ export default eslintCompatPlugin({
             const raw = context.sourceCode.getText(node).slice(1, -1);
             if (/['\r\n\u2028\u2029]/u.test(raw)) return;
 
-            const value = raw.replace(/\\(?:\\|`|\$)/gu, (escape) =>
-              escape === '\\\\' ? escape : escape.slice(1),
-            );
+            const value = raw.replace(/\\([`$])/gu, '$1');
             const quoted = `'${value}'`;
             const replacement = node.parent.type === 'ExpressionStatement' ? `(${quoted})` : quoted;
 

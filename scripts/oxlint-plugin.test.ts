@@ -16,7 +16,8 @@ new RuleTester().run('no-unnecessary-template', plugin.rules['no-unnecessary-tem
     'export const interpolation = `hello ${name}`;',
     'export const tagged = tag`hello`;',
     'export const multiline = `hello\nworld`;',
-    "export const quote = `it's fine`;",
+    "export const apostrophe = `it's fine`;",
+    "export const escapedApostrophe = `it\\'s fine`;",
   ],
   invalid: [
     {
