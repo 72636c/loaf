@@ -31,8 +31,23 @@ new RuleTester().run('no-unnecessary-template', plugin.rules['no-unnecessary-tem
       errors: 1,
     },
     {
+      code: 'export const escapedDollarAfterBackslash = `a\\\\$b`;',
+      output: "export const escapedDollarAfterBackslash = 'a\\\\$b';",
+      errors: 1,
+    },
+    {
       code: 'export const doubleQuote = `"hello"`;',
       output: 'export const doubleQuote = \'"hello"\';',
+      errors: 1,
+    },
+    {
+      code: 'export const slashQuote = `\\\\"`;',
+      output: "export const slashQuote = '\\\\\"';",
+      errors: 1,
+    },
+    {
+      code: 'export const controls = `\\0\\v`;',
+      output: "export const controls = '\\u0000\\u000b';",
       errors: 1,
     },
     {

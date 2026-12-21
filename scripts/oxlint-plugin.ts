@@ -12,11 +12,10 @@ export default eslintCompatPlugin({
               return;
             }
 
-            const raw = context.sourceCode.getText(node).slice(1, -1);
-            if (/['\r\n\u2028\u2029]/u.test(raw)) return;
+            const value = node.quasis[0]?.value.cooked;
+            if (value === null || value === undefined || /['\r\n\u2028\u2029]/u.test(value)) return;
 
-            const value = raw.replace(/\\([`$])/gu, '$1');
-            const quoted = `'${value}'`;
+            const quoted = `'${JSON.stringify(value).slice(1, -1).replaceAll('\\"', '"')}'`;
             const replacement = node.parent.type === 'ExpressionStatement' ? `(${quoted})` : quoted;
 
             context.report({
