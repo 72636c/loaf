@@ -7,8 +7,9 @@
 - Preserve technical terms where they add precision, as with API names and identifiers.
 - Be concise, but retain context, caveats, and distinctions that affect understanding or decision making.
 - Describe the system with declarative prose and active voice; save imperatives for actual rules, warnings, or runbook steps.
-- State which component does what, and distinguish what already exists from what is proposed, optional, or undecided.
-- Use placeholders and fictional data in examples.
+- State which component does what. Mark what is proposed, optional, or undecided inline, as in "the proposed layout", rather than with disclaimers about the document's status, such as "this records the intended approach".
+- Use phrases like "for example" and "that is" where they read naturally; "e.g." and "i.e." are also acceptable.
+- Use placeholders and fictitious data in examples.
 
 ## Analysis & design
 
