@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node scripts/shellcheck.ts && oxfmt --check && oxlint --deny-warnings && tsc --noEmit",
+    "check": "node scripts/shellcheck.ts && oxfmt --check && oxlint --deny-warnings && tsc && pnpm --recursive run check && pnpm --recursive run build",
     "fix": "oxfmt --write && oxlint --fix",
+    "postinstall": "pnpm --dir services/web exec cf workers types",
     "test": "vitest run"
   },
   "devDependencies": {
