@@ -56,13 +56,14 @@ jobs:
       - uses: jdx/mise-action@v5.6.1
         with:
           cache: false
-          sha256: c62afb6a98df20fb9c874c69df6deea0e22390a47e3f5360c1a8977741307740
-          version: 2026.12.7
+          sha256: ccb47c46a9e728ab2fb7943219d8ea42ab290084febd5fe090253d1a6484aba7
+          version: 2026.12.14
 
       - run: mise run install
 
       - run: mise run check
         env:
-          ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
+          ARBITRE_ONLINE: strict
+          GITHUB_TOKEN: ${{ github.token }}
 
       - run: mise run test

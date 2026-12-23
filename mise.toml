@@ -1,4 +1,4 @@
-min_version = "2026.12.7"
+min_version = "2026.12.14"
 
 [env]
 CF_SEND_TELEMETRY = "false"
@@ -8,13 +8,16 @@ idiomatic_version_file_enable_tools = ["node", "pnpm"]
 locked_verify_provenance = true
 lockfile = true
 lockfile_platforms = ["linux-arm64", "macos-arm64", "windows-arm64"]
-minimum_release_age = "7d"
+minimum_release_age = "3d"
 
 [settings.task]
 run_auto_install = false
 
 [tasks.check]
-run = ["actionlint -pyflakes=", "pnpm run check", "zizmor --pedantic --strict-collection ."]
+run = [
+  'arbitre --format {{ "github" if env?.GITHUB_ACTIONS else "text" }} --ruff ruff --shellcheck shellcheck',
+  "pnpm run check",
+]
 
 [tasks.fix]
 run = ["pnpm run fix"]
@@ -26,6 +29,6 @@ run = ["pnpm install"]
 run = ["pnpm run test"]
 
 [tools]
-actionlint = "1.7.12"
+arbitre = "3.1.0"
+ruff = "0.17.8"
 shellcheck = "0.12.0"
-zizmor = "1.33.1"
