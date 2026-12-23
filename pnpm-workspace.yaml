@@ -1,7 +1,8 @@
 blockExoticSubdeps: true
 minimumReleaseAge: 4320
 minimumReleaseAgeExcludePrune: true
-pnpmfile: []
+pnpmfile:
+  - .pnpmfile.mjs
 strictDepBuilds: true
 trustPolicy: no-downgrade
 trustPolicyExcludePrune: true
@@ -17,4 +18,4 @@ include:
     - trustPolicyExclude
 
 packages:
-  - apps/*
+  - services/*

@@ -1,4 +1,5 @@
-allowBuilds: {}
+allowBuilds:
+  workerd: true
 
 overrides: {}
 

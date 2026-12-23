@@ -3,5 +3,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "types": ["node"]
-  }
+  },
+  // TODO: Handle this better
+  "exclude": ["services/web"]
 }
