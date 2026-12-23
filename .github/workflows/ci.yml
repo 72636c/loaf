@@ -69,6 +69,7 @@ jobs:
       - run: mise run test
 
   cd:
+    name: CD
     needs: ci
     if: >-
       ${{ github.repository == '72636c/loaf' && github.event_name == 'push' &&
