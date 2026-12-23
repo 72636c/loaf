@@ -1,0 +1,5 @@
+profile: pedantic
+strict-exit: true
+
+update:
+  cooldown-days: 3

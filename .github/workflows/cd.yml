@@ -1,0 +1,42 @@
+name: CD
+
+on:
+  workflow_call:
+
+defaults:
+  run:
+    shell: bash
+
+permissions: {}
+
+jobs:
+  prod:
+    name: Prod
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: bullfrogsec/bullfrog@v0.11.1
+        with:
+          allowed-domains: api.github.com
+          collect-process-info: 'false'
+          egress-policy: block
+          enable-sudo: 'false'
+
+      - id: freshness
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/branches-where-head" \
+            --jq 'any(.[]; .name == "main") | "current=\(.)"' >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - if: ${{ steps.freshness.outputs.current == 'true' }}
+        run: echo "::notice::$GITHUB_SHA is eligible for deployment."
+
+      - if: ${{ steps.freshness.outputs.current == 'false' }}
+        run: echo "::notice::Skipping $GITHUB_SHA because it is no longer the head of main."
