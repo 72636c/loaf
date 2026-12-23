@@ -20,7 +20,11 @@ Each CI job checks out the commit that triggered it on a fresh runner and report
 
 ## Deployment
 
-After successful verification of a push to `main`, the CI workflow calls the [CD stub](../../.github/workflows/cd.yml) on a fresh runner.
+After successful verification of a push to `main`, the CI workflow calls the [CD workflow](../../.github/workflows/cd.yml) on a fresh runner.
+
+Only one deployment should modify an environment at a time. Deployment jobs share environment-wide concurrency groups and are not configured to cancel if a newer job lands partway through. With `queue: max`, [up to 100 jobs can wait](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) without a late CI result displacing a pending deployment for a newer commit.
+
+Serialising deployments does not guarantee commit order. If a newer commit passes CI and is deployed before an older commit finishes verification, deploying the older commit would roll back the newer change. Once a deployment job acquires its concurrency group, it [lists the branches pointing to the verified commit](https://docs.github.com/en/rest/commits/commits#list-branches-for-head-commit). If `main` is absent from the list, the commit is skipped.
 
 ## Caching
 
