@@ -7,7 +7,6 @@
 - Turn the relevant words in a sentence into a link rather than adding standalone signposting sentences such as "[X](<>) explains Y" or "See [X](<>) for details".
 - Write for an engineering reader. Omit contrived examples and textbook definitions of obvious terms, and keep explanations of unfamiliar terms brief.
 - Preserve technical terms where they add precision, as with API names and identifiers.
-- Explain a decision through its underlying intent or trade-offs rather than incidental examples or consequences.
 - Be concise, but retain context, caveats, and distinctions that affect understanding or decision making. Prefer measured claims, like "reduces the likelihood of X", over absolutes that the system does not guarantee.
 - Describe the system with declarative prose; save imperatives for actual rules, warnings, or runbook steps. Use the passive voice where the action matters more than the actor, rather than personifying workflows or configuration.
 - State which component does what. Mark what is proposed, optional, or undecided inline, as in "the proposed layout", rather than with disclaimers about the document's status, such as "this records the intended approach".
@@ -18,6 +17,7 @@
 
 - Clarify the "why" and "what" before overfitting to an initial motivating example.
 - Start small with generalised logic; suggest a setting or override only if we clearly understand what needs to vary and why.
+- Explain a decision through its underlying intent or trade-offs rather than incidental examples or consequences.
 - When a decision changes, revise dependent examples, schemata, and terminology.
 
 ## Tooling & verification
