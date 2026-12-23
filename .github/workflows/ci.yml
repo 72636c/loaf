@@ -67,3 +67,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - run: mise run test
+
+  cd:
+    needs: ci
+    if: >-
+      ${{ github.repository == '72636c/loaf' && github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' && !github.event.deleted }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/cd.yml

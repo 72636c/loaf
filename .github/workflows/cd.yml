@@ -1,0 +1,29 @@
+name: CD
+
+on:
+  workflow_call:
+
+defaults:
+  run:
+    shell: bash
+
+permissions: {}
+
+jobs:
+  prod:
+    name: Prod
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: bullfrogsec/bullfrog@v0.11.1
+        with:
+          allowed-domains: api.github.com
+          collect-process-info: 'false'
+          egress-policy: block
+          enable-sudo: 'false'
