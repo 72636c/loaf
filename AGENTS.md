@@ -25,6 +25,7 @@
 - Refer to [CONTRIBUTING.md](CONTRIBUTING.md) for installation and development commands.
 - Before adding new kinds of code or configuration, look for ways to automate their verification, then add suitable `check`s and `test`s to `mise.toml`.
 - Manage tooling with `mise.toml` and `package.json`.
+- Consider mise's [safe mode](https://mise.jdx.dev/security.html#safe-mode) (`MISE_SAFE=1`), [paranoid mode](https://mise.jdx.dev/paranoid.html) (`MISE_PARANOID=1`), and limited [sandbox](https://mise.jdx.dev/sandboxing.html) when exploring a new tool and deciding whether to trust it.
 - Review verification failures and surface blockers before pursuing workarounds.
 - Do not bypass lockfiles, weaken verification, download disposable binaries, or execute unpinned `npx`/`pnpm dlx`/`uvx`.
 - Do not install global tooling or modify global settings.
