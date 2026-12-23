@@ -2,11 +2,14 @@
 
 ## Writing style
 
-- Write in direct, natural Australian English. Avoid corporate filler, stock phrases, repetitive contrast constructions, choppy prose, and bold-label bullet lists.
+- Write in natural Australian English with a measured, slightly formal engineering register. Avoid contractions, colloquialisms, corporate filler, stock phrases, repetitive contrast constructions, choppy prose, and bold-label bullet lists.
+- Avoid rebutting assumptions the reader has not made. Omit caveats such as "X is not evidence of Y" when the preceding text already states what needs to be proven.
+- Turn the relevant words in a sentence into a link rather than adding standalone signposting sentences such as "[X](<>) explains Y" or "See [X](<>) for details".
 - Write for an engineering reader. Omit contrived examples and textbook definitions of obvious terms, and keep explanations of unfamiliar terms brief.
 - Preserve technical terms where they add precision, as with API names and identifiers.
-- Be concise, but retain context, caveats, and distinctions that affect understanding or decision making.
-- Describe the system with declarative prose and active voice; save imperatives for actual rules, warnings, or runbook steps.
+- Explain a decision through its underlying intent or trade-offs rather than incidental examples or consequences.
+- Be concise, but retain context, caveats, and distinctions that affect understanding or decision making. Prefer measured claims, like "reduces the likelihood of X", over absolutes that the system does not guarantee.
+- Describe the system with declarative prose; save imperatives for actual rules, warnings, or runbook steps. Use the passive voice where the action matters more than the actor, rather than personifying workflows or configuration.
 - State which component does what. Mark what is proposed, optional, or undecided inline, as in "the proposed layout", rather than with disclaimers about the document's status, such as "this records the intended approach".
 - Use phrases like "for example" and "that is" where they read naturally; "e.g." and "i.e." are also acceptable.
 - Use placeholders and fictitious data in examples.
