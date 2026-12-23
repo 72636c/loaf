@@ -62,6 +62,29 @@ url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-win32-arm64.
 url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790861"
 provenance = "github-attestations"
 
+[[tools.pulumi]]
+version = "3.280.0"
+backend = "aqua:pulumi/pulumi"
+specifiers = ["3.280.0"]
+
+[tools.pulumi."platforms.linux-arm64"]
+checksum = "sha256:8fb82055a68840ff14fa65360817a5b68985bec4c3b0019c1a2cacd0963141d9"
+url = "https://github.com/pulumi/pulumi/releases/download/v3.280.0/pulumi-v3.280.0-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pulumi/pulumi/releases/assets/851626243"
+provenance = "cosign"
+
+[tools.pulumi."platforms.macos-arm64"]
+checksum = "sha256:2c030e91da7ca666ba636063ec7f8bc7ad2d43281e4ed5594dc8609a54ad24a7"
+url = "https://github.com/pulumi/pulumi/releases/download/v3.280.0/pulumi-v3.280.0-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pulumi/pulumi/releases/assets/851625703"
+provenance = "cosign"
+
+[tools.pulumi."platforms.windows-arm64"]
+checksum = "sha256:9cfc10460b2013a5148bd1b4e5f0eeff9aba86f205f628f19a4605be07d0883c"
+url = "https://github.com/pulumi/pulumi/releases/download/v3.280.0/pulumi-v3.280.0-windows-arm64.zip"
+url_api = "https://api.github.com/repos/pulumi/pulumi/releases/assets/851626761"
+provenance = "cosign"
+
 [[tools.ruff]]
 version = "0.17.8"
 backend = "aqua:astral-sh/ruff"
