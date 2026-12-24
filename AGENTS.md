@@ -4,9 +4,9 @@
 
 - Write in natural Australian English with a measured, slightly formal engineering register. Avoid contractions, colloquialisms, corporate filler, stock phrases, repetitive contrast constructions, choppy prose, and bold-label bullet lists.
 - Avoid rebutting assumptions the reader has not made. Omit caveats such as "X is not evidence of Y" when the preceding text already states what needs to be proven.
-- Turn the relevant words in a sentence into a link rather than adding standalone signposting sentences such as "[X](<>) explains Y" or "See [X](<>) for details".
+- Turn the relevant words in a sentence into a link rather than adding standalone signposting sentences such as "[X](#) explains Y" or "See [X](#) for details".
 - Write for an engineering reader. Omit contrived examples and textbook definitions of obvious terms, and keep explanations of unfamiliar terms brief.
-- Preserve technical terms where they add precision, as with API names and identifiers.
+- Preserve technical terms where they add precision. Use exact identifiers directly in prose where they read naturally, as in "`devEngines.runtime` in `package.json`" or "the `fetch`ed response", rather than pairing a generic term with parenthetical qualifiers.
 - Be concise, but retain context, caveats, and distinctions that affect understanding or decision making. Prefer measured claims, like "reduces the likelihood of X", over absolutes that the system does not guarantee.
 - Describe the system with declarative prose; save imperatives for actual rules, warnings, or runbook steps. Use the passive voice where the action matters more than the actor, rather than personifying workflows or configuration.
 - State which component does what. Mark what is proposed, optional, or undecided inline, as in "the proposed layout", rather than with disclaimers about the document's status, such as "this records the intended approach".
