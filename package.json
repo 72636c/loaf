@@ -10,11 +10,13 @@
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",
+    "@porkbunllc/cli": "catalog:",
     "@types/node": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
+    "valibot": "catalog:",
     "vitest": "catalog:"
   },
   "devEngines": {

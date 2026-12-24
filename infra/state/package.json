@@ -1,0 +1,10 @@
+{
+  "name": "@loaf/state",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@loaf/1password": "workspace:*",
+    "@loaf/cloudflare": "workspace:*",
+    "valibot": "catalog:"
+  }
+}
