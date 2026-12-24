@@ -30,3 +30,10 @@
 - Review verification failures and surface blockers before pursuing workarounds.
 - Do not bypass lockfiles, weaken verification, download disposable binaries, or execute unpinned `npx`/`pnpm dlx`/`uvx`.
 - Do not install global tooling or modify global settings.
+
+## Code
+
+### TypeScript
+
+- Prefer arrow function expressions.
+- Target `devEngines.runtime` in `package.json`: use ESM, native type stripping, and modern `node:` and web APIs (e.g. `fs.glob`, `import.meta.dirname`, `Promise.try`, `RegExp.escape`, `Temporal`, `URLPattern`) over legacy workarounds.
