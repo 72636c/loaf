@@ -16,7 +16,8 @@ defaults:
     shell: bash
 
 env:
-  MISE_LOCKED: '1'
+  MISE_LOCKED: yes
+  MISE_SKILLS_FETCH: no
 
 permissions: {}
 

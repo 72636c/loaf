@@ -1,0 +1,12 @@
+{
+  "name": "@loaf/zone",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "dependencies": {
+    "@loaf/1password": "workspace:*",
+    "@loaf/cloudflare": "workspace:*",
+    "@pulumi/cloudflare": "catalog:",
+    "@pulumi/pulumi": "catalog:"
+  }
+}

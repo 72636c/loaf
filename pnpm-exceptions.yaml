@@ -1,7 +1,10 @@
 allowBuilds:
+  protobufjs: false
   workerd: true
 
-overrides: {}
+overrides:
+  # We aren't relying on Pulumi to compile TypeScript.
+  '@pulumi/pulumi@3>typescript:peer': '-'
 
 minimumReleaseAgeExclude:
   - tsrs@7.1.0

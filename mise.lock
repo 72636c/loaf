@@ -22,6 +22,29 @@ checksum = "sha256:eec5b0bcc878d3f82a1937a42ddccacbb0fd415855c31cd33b283b347f96c
 url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_windows_arm64.zip"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
+[[tools.fnox]]
+version = "1.54.0"
+backend = "packslip:github.com/jdx/fnox"
+specifiers = ["1.54.0"]
+
+[tools.fnox."platforms.linux-arm64"]
+checksum = "sha256:6f107f635092a8757dced7d473c6a746e947f2137717dc23d6414caa058e66b2"
+url = "https://github.com/jdx/fnox/releases/download/v1.54.0/fnox-aarch64-unknown-linux-gnu.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
+repository_ids = { repository = "1078762196" }
+
+[tools.fnox."platforms.macos-arm64"]
+checksum = "sha256:6c15346867e441bf0e8cac2083e897b08c075f46ce9fb8162bad308e53b1521d"
+url = "https://github.com/jdx/fnox/releases/download/v1.54.0/fnox-aarch64-apple-darwin.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
+repository_ids = { repository = "1078762196" }
+
+[tools.fnox."platforms.windows-arm64"]
+checksum = "sha256:2efcfd897f67f678bfa039e0cdad67fd4e582063fb1f5c945087bed064595585"
+url = "https://github.com/jdx/fnox/releases/download/v1.54.0/fnox-aarch64-pc-windows-msvc.zip"
+signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
+repository_ids = { repository = "1078762196" }
+
 [[tools.node]]
 version = "26.15.0"
 backend = "core:node"
@@ -61,6 +84,29 @@ checksum = "sha256:5f1a06936ed0afc555126fbb553d59f371b21ebe5056ff6d42f9035f69dbc
 url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-win32-arm64.zip"
 url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790861"
 provenance = "github-attestations"
+
+[[tools.pulumi]]
+version = "3.280.0"
+backend = "aqua:pulumi/pulumi"
+specifiers = ["3.280.0"]
+
+[tools.pulumi."platforms.linux-arm64"]
+checksum = "sha256:8fb82055a68840ff14fa65360817a5b68985bec4c3b0019c1a2cacd0963141d9"
+url = "https://github.com/pulumi/pulumi/releases/download/v3.280.0/pulumi-v3.280.0-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pulumi/pulumi/releases/assets/851626243"
+provenance = "cosign"
+
+[tools.pulumi."platforms.macos-arm64"]
+checksum = "sha256:2c030e91da7ca666ba636063ec7f8bc7ad2d43281e4ed5594dc8609a54ad24a7"
+url = "https://github.com/pulumi/pulumi/releases/download/v3.280.0/pulumi-v3.280.0-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pulumi/pulumi/releases/assets/851625703"
+provenance = "cosign"
+
+[tools.pulumi."platforms.windows-arm64"]
+checksum = "sha256:9cfc10460b2013a5148bd1b4e5f0eeff9aba86f205f628f19a4605be07d0883c"
+url = "https://github.com/pulumi/pulumi/releases/download/v3.280.0/pulumi-v3.280.0-windows-arm64.zip"
+url_api = "https://api.github.com/repos/pulumi/pulumi/releases/assets/851626761"
+provenance = "cosign"
 
 [[tools.ruff]]
 version = "0.17.8"

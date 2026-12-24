@@ -30,5 +30,7 @@ run = ["pnpm run test"]
 
 [tools]
 arbitre = "3.1.0"
+fnox = "1.54.0"
+pulumi = "3.280.0"
 ruff = "0.17.8"
 shellcheck = "0.12.0"
