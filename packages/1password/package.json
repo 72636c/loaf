@@ -1,0 +1,11 @@
+{
+  "name": "@loaf/1password",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}
