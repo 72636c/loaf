@@ -4,6 +4,7 @@
 
 - `gh`
 - `mise`
+- [`op`](https://www.1password.dev/cli) with [app integration](https://developer.1password.com/docs/cli/app-integration/) for [runbooks](docs/runbooks) that create or read deployment secrets
 
 ## Installation
 
