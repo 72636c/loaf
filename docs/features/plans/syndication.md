@@ -1,0 +1,3 @@
+# Syndication
+
+## Sharing by link
