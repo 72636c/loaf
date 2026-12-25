@@ -6,7 +6,7 @@ The [CI workflow](../../.github/workflows/ci.yml) contains an unprivileged job t
 
 Deterministic verification is cheap to run. The full suite is currently executed on each run to avoid complexity around calculating change deltas and inferring applicable checks.
 
-The CI job treats every run as untrusted. It has read-only access to repository contents and no access to deployment secrets, environments, or OIDC permissions. The workflow uses `pull_request` for pull request verification and calls [CD](#deployment) directly rather than relying on `pull_request_target` or `workflow_run` triggers, which can expose the base repository's privileges to untrusted code.
+On every trigger, the CI job has read-only access to repository contents and no access to deployment secrets, environments, or OIDC permissions. The workflow uses `pull_request` for pull request verification and calls [CD](#deployment) directly rather than relying on `pull_request_target` or `workflow_run` triggers, which can expose the base repository's privileges to untrusted code.
 
 ### Concurrency
 
@@ -55,5 +55,5 @@ The following controls are configured in GitHub outside the workflow:
 - A ruleset on `main` requires the CI check and signed commits, enforces linear history, and blocks deletion and force pushes. Repository administrators can bypass it.
 - The default `GITHUB_TOKEN` is read-only and cannot create or approve pull requests, so a job receives write access only where its workflow grants it.
 - Workflow runs from forks require approval for all external contributors.
-- Actions secrets are defined on the `prod` environment rather than the repository, and are only available to jobs on `main` that reference the environment.
+- Actions secrets are defined on deployment environments such as `prod` and `prod-zone` rather than the repository, and are only available to jobs on `main` that reference the environment.
 - Actions logs and artifacts, including Bullfrog summaries, are retained for 90 days.
