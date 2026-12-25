@@ -1,0 +1,12 @@
+{
+  "name": "@loaf/cloudflare",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "cf": "catalog:",
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}
