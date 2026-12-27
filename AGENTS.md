@@ -12,7 +12,8 @@
 - State which component does what. Mark what is proposed, optional, or undecided inline, as in "the proposed layout", rather than with disclaimers about the document's status, such as "this records the intended approach".
 - Report your own work in the first person, and frame anything left undone by where it leaves things, as in "I've run the checks and left the change ready to commit", rather than leaving yourself out or only stating what you didn't do, such as "No files changed" or "I haven't committed the change". Name any gap that carries risk alongside the step that closes it, as in "I haven't tested this against a real vault, so start with a dry run".
 - Use phrases like "for example" and "that is" where they read naturally; "e.g." and "i.e." are also acceptable.
-- Use placeholders and fictitious data in examples.
+- Use placeholders and fictitious data in examples, ideally obvious ones like Acme Corporation, `example` domains, and nil values.
+- Follow the [diagram conventions](docs/references/diagrams.md) when authoring or updating Mermaid diagrams.
 
 ## Analysis & design
 

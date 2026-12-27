@@ -11,7 +11,7 @@ Loaf splits traffic across origins behind Cloudflare, which hosts DNS, terminate
 
 ## `webOrigin`
 
-Public and signed-in pages live on `webOrigin`. The progressive web app uses one manifest and one service worker scoped to `/`, and each [feature](../features/) decides what to store [offline](./data.md#offline-access). The BFF is hosted on the same origin under `/api/`.
+Public and signed-in pages live on `webOrigin`. The progressive web app uses one manifest and one service worker scoped to `/`. Each [feature](../features/) decides what to store offline; client storage records the owning `userId` and wipes itself on sign-out or when a different user signs in. The BFF is hosted on the same origin under `/api/`.
 
 Sessions use a host-only cookie (`__Host-`, `HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure`, no `Domain`). Sibling subdomains are still same-site so state-changing requests must additionally verify `Origin`, `Sec-Fetch-Site: same-origin`, or a CSRF token. Private and signed-in responses send `Cache-Control: no-store, private` and are excluded from edge caching.
 
@@ -26,20 +26,20 @@ Cloudflare skips browser challenges on `apiOrigin` and applies a cache-bypass ru
 
 ## `ctrlOrigin`
 
-`ctrlOrigin` is reserved for platform maintenance operations such as [share link rotation](../features/plans/syndication.md#sharing-by-link). It issues its own host-only session cookies (`__Host-`, `HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure`, no `Domain`) with the same same-origin CSRF checks as `webOrigin`. Responses are excluded from edge caching and include `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`.
+`ctrlOrigin` is reserved for platform maintenance operations such as [share link rotation](../features/plans/syndication.md#share-links). It issues its own host-only session cookies (`__Host-`, `HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure`, no `Domain`) with the same same-origin CSRF checks as `webOrigin`. Responses are excluded from edge caching and include `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`.
 
 ## `shareOrigin`
 
 Share links use `https://share.{domain}/{feature}/{label}.{extension}?token={token}` for anonymous, read-only access.
 
 - `{label}` is a recognisable, non-sensitive string chosen at publish time and kept stable across renames. It helps with manual verification that the right link is being shared and serves as a readable filename (`{label}.{extension}`) for downloads.
-- `{token}` is a [share-link token](./identifiers.md#share-link-tokens), passed as a query parameter so Workers Observability can strip it automatically via `observability.redactQueryString` without having to disable invocation logs or traces.
+- `{token}` is a [share token](./identifiers.md#share-token), passed as a query parameter so Workers Observability can strip it automatically via `observability.redactQueryString` without having to disable invocation logs or traces.
 
 When a shared Markdown file references images (for example, re-hosted attachments from an upstream source), those images are served from `shareOrigin` at absolute URLs gated by the share link's `{token}` (or a sibling token rotated alongside it) as safe raster formats. Serving them from `shareOrigin` keeps anonymous media isolated from `webOrigin` cookies and ensures rotating or revoking the share link cuts off access to its images.
 
 Share links should be kept out of discoverable pages, sitemaps, and request logs (`observability.redactQueryString`), beyond internal tracking of a coarse last-accessed timestamp to drive inactive link detection. Rotation and revocation are still necessary given anyone with a link can forward it.
 
-Cloudflare skips browser challenges, rate-limits requests, and applies a cache bypass rule on `shareOrigin` as defence in depth against edge and upstream-fetch caching. Responses include `Cache-Control: no-store, private`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`.
+Cloudflare skips browser challenges, rate-limits requests, and applies a cache bypass rule on `shareOrigin` as defence in depth against edge and upstream-fetch caching. Responses include `Cache-Control: no-store, private`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`. The share worker must not apply long-lived caching to share links and must account for the `token` search param in any short-lived caching.
 
 Invitation links that ask a recipient to sign in or perform an action belong on `webOrigin`.
 
@@ -47,7 +47,7 @@ Invitation links that ask a recipient to sign in or perform an action belong on 
 
 Cloudflare routes to a separate worker per origin, attached as a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). This keeps each origin's trust boundary in its deployment:
 
-- Each worker holds only the secrets and bindings its origin needs, i.e. the `shareOrigin` worker never holds session keys and the `webOrigin` worker never holds webhook signing secrets.
+- Each worker holds only the secrets and bindings its origin needs, i.e. the share worker never holds session keys and the web worker never holds webhook signing secrets.
 - Each origin can release and roll back independently, and an [end-to-end test](./releases.md#end-to-end-tests) can readily override the version of a specific origin without touching the others.
 
 Origin workers do not call each other directly to keep secrets isolated and releases independent. Service bindings may be considered if internal, unrouted workers are introduced later (e.g. a worker with storage bindings reused across multiple origins); a target worker incurs no additional request charge but its CPU time is still metered.
