@@ -1,5 +1,10 @@
 # Agents
 
+## Communication
+
+- Keep replies concise and scannable; lead with the answer or recommendation and omit unnecessary elaboration.
+- During document or design reviews, respond to quoted feedback with brief clarifications and concrete suggested tweaks, waiting for confirmation before editing unless asked to apply changes directly.
+
 ## Writing style
 
 - Write in natural Australian English with a measured, slightly formal engineering register. Avoid contractions, colloquialisms, corporate filler, stock phrases, repetitive contrast constructions, choppy prose, and bold-label bullet lists.
