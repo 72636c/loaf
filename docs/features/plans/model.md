@@ -2,31 +2,148 @@
 
 ## `Plan`
 
-A `Plan` comprises `PlanItem`s alongside `defaults`, `display`, and `sections` metadata. Views select specific `PlanItem` fields and resolve them against `defaults` on demand.
+A `Plan` comprises `PlanItem`s alongside `defaults`, `display`, `sections`, `source`, and `sync` metadata. Views select specific `PlanItem` fields and resolve them against `defaults` on demand.
 
 ```yaml
-name: string
+id: 00000000-0000-0000-0000-000000000000
+title: string
+version: 1
 
 defaults:
-  timezone:
-    - value: Australia/Melbourne
-    - span: [2000-01-01, 2000-01-03]
-      value: Asia/Singapore
   attendees:
-    - value: [user.loaf.v1.alice, user.loaf.v1.bob]
-    - span: [2000-01-02, 2000-01-03]
-      value: [user.loaf.v1.charlie]
+    base:
+      - 00000000-0000-0000-0000-000000000001
+      - 00000000-0000-0000-0000-000000000002
+    overrides:
+      - value:
+          - 00000000-0000-0000-0000-000000000003
+        start: 2000-01-02
+        end: 2000-01-03
+  timezone:
+    base: Australia/Melbourne # IANA
+    overrides:
+      - value: Asia/Singapore
+        start: 2000-01-01
+        end: 2000-01-03
 
 display:
-  cost:
-    default: tier | amount
   sections:
     label: string
 
 sections:
   - id: string
-    name: string
-    order: 0
+    title: string
+    description: null | string
+
+source:
+  ref: prod.plan.notion.v1.0000000
+  url: null | string
+
+sync:
+  completed: null | RFC 9557 date-time
+  manager: loaf | notion
 
 items: [] # PlanItem[]
 ```
+
+### Defaults
+
+`PlanItem` stores only explicit `attendees` and `timezone` values. Views resolve `defaults` on the fly, which allows them to be regenerated for changed `defaults` without a full resync from source.
+
+Each entry specifies a `base` default that applies across the board, along with optional `overrides` for inclusive date-time ranges. When multiple overrides match, the last matching override wins.
+
+- An item without explicit `attendees` inherits `defaults.attendees`. An [unresolved assignment](./syndication.md#assignee-matching) still counts as explicit.
+- An item without a probable time zone (e.g. date-only schedule, no canonical location coordinates) inherits `defaults.timezone`.
+
+## `PlanItem`
+
+A `PlanItem` has some fields that support differing data depths depending on what the source provides:
+
+- `locations` can hold plain-text labels, or structured data with coordinates.
+- `reservation.confirmed` can hold a boolean, or an RFC 9557 date or timestamp if the source denotes _when_ the reservation was confirmed.
+
+`availability.hours` stores local opening hours without a time zone; views interpret them in the item's resolved time zone. Each entry's `provenance` records the date range those hours were confirmed for, so views can tell whether they cover `schedule` or are extrapolated from other dates.
+
+```yaml
+id: item-uuid
+
+# Item-centric information
+
+title: string
+summary: null | string
+details: null | string
+
+localisations:
+  en-SG:
+    title: string
+
+availability:
+  hours:
+    - days: null | [mon | tue | wed | thu | fri | sat | sun]
+      start: RFC 9557 partial-time # normalised to seconds
+      end: RFC 9557 partial-time # normalised to seconds
+      provenance:
+        start: RFC 9557 date-time
+        end: RFC 9557 date-time
+  days: null | [mon | tue | wed | thu | fri | sat | sun]
+  dates:
+    - start: RFC 9557 full-date
+      end: null | RFC 9557 full-date
+      state: open | closed
+images:
+  - id: string
+links: [string]
+locations: # locations[0] is the primary location
+  - name: string
+    address: null | string
+    coordinates:
+      latitude: number
+      longitude: number
+    timezone: null | IANA time zone
+    role: null | origin | destination
+price:
+  tier: null | string
+timezone: null | IANA time zone
+
+# Plan-centric information
+
+attendees: null | [user-uuid]
+categories: [string]
+schedule:
+  start: RFC 9557 full-date | date-time
+  end: null | RFC 9557 full-date | date-time
+sections: [section-id]
+status: null | triage | must | should | could | wont
+
+reservation:
+  instructions: null | string
+  links: [string]
+  window:
+    start: RFC 9557 full-date | date-time
+    end: null | RFC 9557 full-date | date-time
+  confirmed: boolean | RFC 9557 full-date | date-time
+  details: null | string
+  paid: boolean
+
+# Metadata
+
+source:
+  ref: prod.item.notion.v1.0000000
+  updated: null | RFC 9557 date-time
+  url: null | string
+
+sync:
+  manager: notion | loaf
+```
+
+## Audiences
+
+Each `PlanItem` property is mapped to a fixed visibility tier:
+
+| Audience    | Auth                 | Examples                           |
+| ----------- | -------------------- | ---------------------------------- |
+| Organiser   | Plan manager sign-in | `source.ref`                       |
+| Member      | Plan member sign-in  | `attendees`, `reservation.details` |
+| Link-holder | Share link URL       | `schedule`, `summary`,`title`      |
+
+Each view selects only the fields it needs from those permitted for its target audience.
