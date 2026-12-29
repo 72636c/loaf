@@ -17,7 +17,7 @@ erDiagram
 
 A `Plan` comprises `PlanItem`s alongside `defaults`, `display`, `sections`, `source`, and `sync` metadata. Views select specific `PlanItem` fields and resolve them against `defaults` on demand.
 
-`id` and `slug` are stable identifiers. `slug` is a URL-safe identifier used in [share links](../../architecture/origins.md#shareorigin) and downloaded filenames to provide continuity through changes to `title`.
+`id` and [`slug`](../../architecture/identifiers.md#slug) are stable identifiers. `slug` is unique within its [`Space`](../../architecture/spaces.md) and is used to namespace resources in places like [share links](../../architecture/origins.md#shareorigin).
 
 ```yaml
 id: 00000000-0000-0000-0000-000000000010

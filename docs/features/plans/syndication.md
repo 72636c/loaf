@@ -39,10 +39,10 @@ The `PlanSync` SQLite database holds operational sync state (debouncing, progres
 
 R2 holds plan data and published artefacts, split across separate bindings so e.g. the share worker never has access to private snapshots:
 
-- A `Private` R2 bucket holds `plans/{planId}/snapshot.json` (overwritten in place [conditionally](#integrity) with [no versioning](#retention)) and mirrored [page covers](#page-covers).
-- A `Published` R2 bucket holds shareable artefacts under `plans/{slug}/` (e.g. `plans/{slug}/plan.md`, `plans/{slug}/plan.ics`, `plans/{slug}/covers/{itemId}/{coverId}.{ext}`).
+- A `Private` R2 bucket holds `/spaces/{space-id}/plans/{plan-id}/snapshot.json` (overwritten in place [conditionally](#integrity) with [no versioning](#retention)) and mirrored [page covers](#page-covers).
+- A `Published` R2 bucket holds shareable artefacts like e.g. `/spaces/blade-runners/plans/2049/plan.md`, `/spaces/blade-runners/plans/2049/plan.ics`, `/spaces/blade-runners/plans/2049/covers/{item-id}/{cover-id}.jpg`.
 
-  Scoping each plan under `plans/{slug}/` lets the share worker resolve objects directly from `{slug}` and lets [periodic reconciliation](#periodic-reconciliation) cheaply list and prune unreferenced objects without cross-plan collisions.
+  Scoping each plan under `/spaces/{space-slug}/plans/{plan-slug}/` lets the share worker resolve objects directly from `{space-slug}` and `{plan-slug}` and lets [periodic reconciliation](#periodic-reconciliation) cheaply list and prune unreferenced objects without cross-space or cross-plan collisions.
 
   Each published object stores a SHA-512 hash of its [share token](../../architecture/identifiers.md#share-token) in R2 `customMetadata`. The share worker hashes the presented token and compares it in constant time before streaming the object body. Overwriting or deleting the object rotates or revokes its link in one atomic operation.
 
@@ -375,7 +375,7 @@ An hourly Cron Trigger syncs each active plan on a 24-hour target interval and l
 - Detect unshared or deleted data sources that stop emitting webhooks
 - Recover from missed, dropped, or unroutable webhook events
 - Backfill [normalisation](#normalisation) rule changes across plans that have not been edited recently
-- Sweep private (`plans/{planId}/covers/`) and published (`plans/{slug}/`) R2 prefixes to prune unreferenced objects that are no longer in use
+- Sweep private (`/spaces/{space-id}/plans/{plan-id}/covers/`) and published (`/spaces/{space-slug}/plans/{plan-slug}/`) R2 prefixes to prune unreferenced objects that are no longer in use
 
   (R2 [`list()`](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) returns up to 1,000 keys per page, and `delete()` removes up to 1,000 keys per call.)
 
@@ -391,7 +391,7 @@ A connection-scoped reconciliation run uses the same logic but only refreshes ac
 - Schema validation: before overwriting the snapshot, `PlanSync` also checks that the required properties (`title` and `schedule`) are still present, so a broken Notion schema does not corrupt the snapshot.
 - Deletion propagation: once accepted, deleted items are dropped from the snapshot and their covers are evicted from private R2. Full-file exports (`.ics` and `.md`) omit them on the next overwrite, while separately published cover copies in published R2 are deleted during the publish pass, with [periodic reconciliation](#periodic-reconciliation) sweeping any unreferenced objects from failed or interrupted runs. Stateful, incremental destinations (e.g. Google Calendar) keep deleted item IDs in a pending-deletion list in SQLite until they can confirm removal.
 
-`PlanSync` serialises syncs per plan, preventing concurrent writes across both private and published R2. Conditional writes (`If-Match` / ETag) on the private R2 snapshot add a defensive guard on the read-modify-write step so a stale run fails and re-reads current state before publishing. Mirrored covers are immutable per `coverId`, and periodic reconciliation catches and overwrites any stale published exports.
+`PlanSync` serialises syncs per plan, preventing concurrent writes across both private and published R2. Conditional writes (`If-Match` / ETag) on the private R2 snapshot add a defensive guard on the read-modify-write step so a stale run fails and re-reads current state before publishing. Mirrored covers are immutable per `cover-id`, and periodic reconciliation catches and overwrites any stale published exports.
 
 ### Notion API
 
@@ -403,9 +403,9 @@ Single-member Free plan workspaces created before 23 November 2026 are currently
 
 ### Page covers
 
-[Notion page covers](https://developers.notion.com/reference/page#page-object-properties) are mirrored to private R2 at `plans/{planId}/covers/{itemId}/{coverId}` and recorded in `PlanItem.images`. Views omit pending images without delaying publication. Changing or removing a cover invalidates the old ID and evicts the cached image.
+[Notion page covers](https://developers.notion.com/reference/page#page-object-properties) are mirrored to private R2 at `/spaces/{space-id}/plans/{plan-id}/covers/{item-id}/{cover-id}.{ext}` and recorded in `PlanItem.images`. Views omit pending images without delaying publication. Changing or removing a cover invalidates the old ID and evicts the cached image.
 
-`coverId` hashes a [source key](https://developers.notion.com/reference/file-object) from Notion:
+`cover-id` hashes a [source key](https://developers.notion.com/reference/file-object) from Notion:
 
 - Notion-hosted file (uploaded via UI): `file.url` without its pre-signed query string
 - File uploaded via the Notion API: `file_upload.id`
@@ -421,8 +421,8 @@ Image references in [share links](../../architecture/origins.md#shareorigin) req
 
 Each published format is served on [`shareOrigin`](../../architecture/origins.md#shareorigin) under its own token:
 
-- `https://share.{domain}/plans/{slug}.ics?token={token}`
-- `https://share.{domain}/plans/{slug}.md?token={token}`
+- `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}.ics?token={token}`
+- `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}.md?token={token}`
 
 Links may be shared privately or through the [web app](offline.md). Because calendar clients fetch `.ics` feeds without signing in, anyone who saved the URL can continue reading it even if they are removed from the space.
 

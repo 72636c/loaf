@@ -37,3 +37,9 @@ Share links provide anonymous access on [`shareOrigin`](./origins.md#shareorigin
 A distinct token is issued for each `(resource, format)` pair. Tokens are isolated per format so that rotating a leaked `.md` link does not force calendar clients to resubscribe to the corresponding `.ics`, and vice versa.
 
 Share tokens should be treated as bearer secrets and should never be logged.
+
+## Slug
+
+Slugs are human-readable, stable identifiers used in URLs (such as [`shareOrigin`](./origins.md#shareorigin) paths) and downloaded filenames to provide continuity through changes to the name or title of an entity.
+
+A slug uses lowercase Base36 (`[0-9a-z]`) segments separated by single hyphens (`^[0-9a-z]+(?:-[0-9a-z]+)*$`), with no leading, trailing, or consecutive hyphens.

@@ -10,6 +10,8 @@ erDiagram
 
 ## Model
 
+`id` and [`slug`](./identifiers.md#slug) are stable identifiers. `slug` is globally unique and is used to namespace resources in places like [share links](./origins.md#shareorigin).
+
 ```yaml
 id: 00000000-0000-0000-0000-000000000000
 slug: string
