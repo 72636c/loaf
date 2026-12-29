@@ -28,7 +28,7 @@ Cloudflare skips browser challenges on `apiOrigin` and applies a cache-bypass ru
 
 ## `ctrlOrigin`
 
-`ctrlOrigin` is reserved for platform maintenance operations such as [share link rotation](../features/plans/syndication.md#share-links). It issues its own host-only session cookies (`__Host-`, `HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure`, no `Domain`) with the same same-origin CSRF checks as `webOrigin`. Responses are excluded from edge caching and include `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`.
+`ctrlOrigin` is reserved for platform maintenance operations such as [share link rotation](../features/plans/syndication.md#share-links). Access is gated by a worker-level [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) policy which evaluates requests at the edge before the worker runs. This protects prospective preview and `workers.dev` URLs and preventing unauthorised traffic from consuming the Workers Free request quota. The worker verifies the Access assertion on every request and enforces the same same-origin CSRF checks as `webOrigin`. Responses are excluded from edge caching and include `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`.
 
 ## `shareOrigin`
 
