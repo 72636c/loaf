@@ -1,22 +1,40 @@
 # Model
 
+Plans belong to a [`Space`](../../architecture/spaces.md) and reference space [`Member`](../../architecture/spaces.md#members)s.
+
+```mermaid
+erDiagram
+  User |o--o{ Member : "claims"
+  User ||--o{ Connection : "owns"
+  Space ||--|{ Member : "includes"
+  Space ||--o{ Plan : "owns"
+  Connection |o--o{ Plan : "syncs"
+  Plan ||--o{ PlanItem : "contains"
+  PlanItem }o--o{ Member : "attended by"
+```
+
 ## `Plan`
 
 A `Plan` comprises `PlanItem`s alongside `defaults`, `display`, `sections`, `source`, and `sync` metadata. Views select specific `PlanItem` fields and resolve them against `defaults` on demand.
 
+`id` and `slug` are stable identifiers. `slug` is a URL-safe identifier used in [share links](../../architecture/origins.md#shareorigin) and downloaded filenames to provide continuity through changes to `title`.
+
 ```yaml
-id: 00000000-0000-0000-0000-000000000000
+id: 00000000-0000-0000-0000-000000000010
+slug: string
 title: string
 version: 1
+
+spaceId: 00000000-0000-0000-0000-000000000000
 
 defaults:
   attendees:
     base:
-      - 00000000-0000-0000-0000-000000000001
-      - 00000000-0000-0000-0000-000000000002
+      - 00000000-0000-0000-0000-000000000011
+      - 00000000-0000-0000-0000-000000000012
     overrides:
       - value:
-          - 00000000-0000-0000-0000-000000000003
+          - 00000000-0000-0000-0000-000000000013
         start: 2000-01-02
         end: 2000-01-03
   timezone:
@@ -52,7 +70,7 @@ items: [] # PlanItem[]
 
 Each entry specifies a `base` default that applies across the board, along with optional `overrides` for inclusive date-time ranges. When multiple overrides match, the last matching override wins.
 
-- An item without explicit `attendees` inherits `defaults.attendees`. An [unresolved assignment](./syndication.md#assignee-matching) still counts as explicit.
+- An item without explicit `attendees` inherits `defaults.attendees`.
 - An item without a probable time zone (e.g. date-only schedule, no canonical location coordinates) inherits `defaults.timezone`.
 
 ## `PlanItem`
@@ -80,6 +98,9 @@ localisations:
 availability:
   hours:
     - days: null | [mon | tue | wed | thu | fri | sat | sun]
+      effective: # for opening hours over specific date periods
+        start: RFC 9557 full-date
+        end: RFC 9557 full-date
       start: RFC 9557 partial-time # normalised to seconds
       end: RFC 9557 partial-time # normalised to seconds
       provenance:
@@ -92,7 +113,8 @@ availability:
       state: open | closed
 images:
   - id: string
-links: [string]
+links:
+  - uri: string
 locations: # locations[0] is the primary location
   - name: string
     address: null | string
@@ -107,7 +129,7 @@ timezone: null | IANA time zone
 
 # Plan-centric information
 
-attendees: null | [user-uuid]
+attendees: null | [member-uuid]
 categories: [string]
 schedule:
   start: RFC 9557 full-date | date-time
@@ -117,7 +139,8 @@ status: null | triage | must | should | could | wont
 
 reservation:
   instructions: null | string
-  links: [string]
+  links:
+    - uri: string
   window:
     start: RFC 9557 full-date | date-time
     end: null | RFC 9557 full-date | date-time

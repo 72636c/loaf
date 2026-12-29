@@ -2,16 +2,18 @@
 
 Loaf splits traffic across origins behind Cloudflare, which hosts DNS, terminates TLS, applies edge rules, and routes each hostname.
 
-| Name                          | Origin                   | Examples                                                              | Audience                                           |
-| ----------------------------- | ------------------------ | --------------------------------------------------------------------- | -------------------------------------------------- |
-| [`webOrigin`](#weborigin)     | `https://{domain}`       | `/`, `/api/plans`                                                     | Browser clients with conditional sign-in           |
-| [`apiOrigin`](#apiorigin)     | `https://api.{domain}`   | `/mcp`, `/v1/plans`, `/webhooks/notion`                               | External clients with credentials                  |
-| [`ctrlOrigin`](#ctrlorigin)   | `https://ctrl.{domain}`  | `/`                                                                   | Platform operators                                 |
-| [`shareOrigin`](#shareorigin) | `https://share.{domain}` | `/plans/{label}.ics?token={token}`, `/plans/{label}.md?token={token}` | Agents, calendar clients, and others with the link |
+| Name                          | Origin                   | Examples                                                            | Audience                                           |
+| ----------------------------- | ------------------------ | ------------------------------------------------------------------- | -------------------------------------------------- |
+| [`webOrigin`](#weborigin)     | `https://{domain}`       | `/`, `/api/plans`                                                   | Browser clients with conditional sign-in           |
+| [`apiOrigin`](#apiorigin)     | `https://api.{domain}`   | `/mcp`, `/v1/plans`, `/webhooks/notion`                             | External clients with credentials                  |
+| [`ctrlOrigin`](#ctrlorigin)   | `https://ctrl.{domain}`  | `/`                                                                 | Platform operators                                 |
+| [`shareOrigin`](#shareorigin) | `https://share.{domain}` | `/plans/{slug}.ics?token={token}`, `/plans/{slug}.md?token={token}` | Agents, calendar clients, and others with the link |
 
 ## `webOrigin`
 
-Public and signed-in pages live on `webOrigin`. The progressive web app uses one manifest and one service worker scoped to `/`. Each [feature](../features/) decides what to store offline; client storage records the owning `userId` and wipes itself on sign-out or when a different user signs in. The BFF is hosted on the same origin under `/api/`.
+Public and signed-in pages live on `webOrigin`. The progressive web app uses one manifest and one service worker scoped to `/`. Each [feature](../features/) decides what to store offline; client storage records the owning `userId` and wipes itself on sign-out or when a different user signs in.
+
+The BFF is hosted on the same origin under `/api/`, which also handles interactive OAuth callbacks for external connections. The `fetch` handler of the service worker must pass `/api/` requests straight through to the network without interception or caching.
 
 Sessions use a host-only cookie (`__Host-`, `HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure`, no `Domain`). Sibling subdomains are still same-site so state-changing requests must additionally verify `Origin`, `Sec-Fetch-Site: same-origin`, or a CSRF token. Private and signed-in responses send `Cache-Control: no-store, private` and are excluded from edge caching.
 
@@ -30,9 +32,9 @@ Cloudflare skips browser challenges on `apiOrigin` and applies a cache-bypass ru
 
 ## `shareOrigin`
 
-Share links use `https://share.{domain}/{feature}/{label}.{extension}?token={token}` for anonymous, read-only access.
+Share links use `https://share.{domain}/{feature}/{slug}.{extension}?token={token}` for anonymous, read-only access.
 
-- `{label}` is a recognisable, non-sensitive string chosen at publish time and kept stable across renames. It helps with manual verification that the right link is being shared and serves as a readable filename (`{label}.{extension}`) for downloads.
+- `{slug}` is a recognisable, non-sensitive string chosen at creation or publish time and kept stable across renames. It helps with manual verification that the right link is being shared and serves as a readable filename (`{slug}.{extension}`) for downloads.
 - `{token}` is a [share token](./identifiers.md#share-token), passed as a query parameter so Workers Observability can strip it automatically via `observability.redactQueryString` without having to disable invocation logs or traces.
 
 When a shared Markdown file references images (for example, re-hosted attachments from an upstream source), those images are served from `shareOrigin` at absolute URLs gated by the share link's `{token}` (or a sibling token rotated alongside it) as safe raster formats. Serving them from `shareOrigin` keeps anonymous media isolated from `webOrigin` cookies and ensures rotating or revoking the share link cuts off access to its images.

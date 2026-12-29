@@ -2,10 +2,10 @@
 
 ## Selection
 
-- R2: blobs and pre-rendered artefacts (mirrored media, `.ics`/`.md` exports) that benefit from cheap storage and direct streaming.
-- Durable Object SQLite: small, strongly consistent operational state owned by a single worker (configuration, debounce timers, sync tracking).
-- D1: ~~relational data queried across workers (users, groups, memberships, permissions)~~ not needed yet.
 - Workers KV: ~~high-read, low-write, eventually consistent edge lookups or caches~~ not needed yet.
+- Durable Object SQLite: small, strongly consistent operational state owned by a single worker (configuration, debounce timers, sync tracking).
+- D1: ~~relational data queried across workers (users, spaces, memberships, permissions)~~ not needed yet.
+- R2: blobs and pre-rendered artefacts (mirrored media, `.ics`/`.md` exports) that benefit from cheap storage and direct streaming.
 
 ## R2
 

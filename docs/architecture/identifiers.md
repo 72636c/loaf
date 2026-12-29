@@ -23,15 +23,15 @@ Multiple references may end up routing to the same underlying entity; they are u
 
 ## Share token
 
-Share links provide anonymous access on [`shareOrigin`](./origins.md#shareorigin). Each link carries a random `token` encoded with [Bech32m](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki) to produce a lowercase, human-typable, URL-safe string (e.g. `v1sh1qqqqqqqqqqqqqqqqqqqqqqqqqq873lsu`):
+Share links provide anonymous access on [`shareOrigin`](./origins.md#shareorigin). Each link carries a random `token` encoded with [Bech32m](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki) to produce a lowercase, human-typable, URL-safe 64-character string (e.g. `v01sh1qq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qq0sf834`):
 
-| `hrp`            | `separator` | `data`                             | `checksum`           |
-| ---------------- | ----------- | ---------------------------------- | -------------------- |
-| `v1sh`           | `1`         | `qqqqqqqqqqqqqqqqqqqqqqqqqq`       | `873lsu`             |
-| versioned prefix | fixed `1`   | 128-bit payload (5-bit characters) | 6-character checksum |
+| `hrp`            | `separator` | `data`                                                 | `checksum`           |
+| ---------------- | ----------- | ------------------------------------------------------ | -------------------- |
+| `v01sh`          | `1`         | `qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq` | `0sf834`             |
+| versioned prefix | fixed `1`   | 256-bit payload (52 5-bit characters)                  | 6-character checksum |
 
-- `hrp` includes the token format version, keeping tokens self-describing and allowing v1 and v2 tokens to coexist on the same route.
-- `data` is 128 bits of entropy (e.g. generated from `node:crypto.randomBytes`)
+- `hrp` includes a zero-padded two-digit version number (`v01`–`v99`), keeping tokens self-describing and allowing future versions to coexist on the same route.
+- `data` is 256 bits of entropy (e.g. generated from `node:crypto.randomBytes`).
 - `checksum` catches transcription errors before hitting storage.
 
 A distinct token is issued for each `(resource, format)` pair. Tokens are isolated per format so that rotating a leaked `.md` link does not force calendar clients to resubscribe to the corresponding `.ics`, and vice versa.

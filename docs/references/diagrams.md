@@ -18,7 +18,7 @@
   | Object storage     | `bucket`   | R2                                      |
   | Managed service    | `cloud`    | Google Calendar, Notion, Workers Issues |
   | Event              | `event`    | Cron Triggers                           |
-  | Human actor        | `person`   | Member, operator                        |
+  | Human actor        | `person`   | Member, platform operator               |
   | Web client         | `browser`  | PWA                                     |
   | Generic client     | `terminal` | Calendar client                         |
 
