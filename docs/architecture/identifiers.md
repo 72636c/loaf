@@ -1,8 +1,25 @@
 # Identifiers
 
+## Content digest
+
+Content digests provide immutable, content-addressed handles for external-facing blobs, such as media served on [`shareOrigin`](./origins.md#shareorigin). Each digest reuses the same 64-character [Bech32m](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki) framing as [share tokens](#share-token) (e.g. `v01cd1qq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqk664gy`):
+
+| `hrp`            | `separator` | `data`                                                 | `checksum`           |
+| ---------------- | ----------- | ------------------------------------------------------ | -------------------- |
+| `v01cd`          | `1`         | `qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq` | `k664gy`             |
+| versioned prefix | fixed `1`   | 256-bit truncated digest (52 5-bit characters)         | 6-character checksum |
+
+- `hrp` uses a zero-padded two-digit version number (`v01`–`v99`) so future hashing schemes can coexist in storage and migrate lazily.
+- `data` is the first 256 bits of `HMAC-SHA-512` over `'v01cd:' + assetBytes`, keyed by the [`eid`](#entity-identifier) of the owning resource (e.g. `plan-id`). Prepending `'v01cd:'` provides cryptographic domain separation if the entity identifier is reused as an HMAC key for another derivation. Truncating to 256 bits (implementing `HMAC-SHA-512-256`, not `HMAC-SHA-512/256`) fits within the Bech32m 90-character limit while retaining 128-bit collision resistance and 256-bit preimage resistance. (Internal-only digests that are not exposed in URLs need not follow this pattern and can retain the full 512-bit `HMAC-SHA-512`.)
+- `checksum` lets edge workers reject malformed or corrupted paths before hitting R2.
+
+Content digests do not strict require features such as a checksum given they are generated and consumed by software, but they reuse the share token format for symmetry and shared encoding tooling.
+
 ## Entity identifier
 
 An internal component should generate a primary identifier (`eid`) for each entity it stores, as a UUID or comparable format. It may project an `eid` into [entity reference](#entity-reference) form at boundaries where a self-describing reference is appropriate.
+
+Entities that require a human-readable identifier should additionally have a [slug](#slug).
 
 ## Entity reference
 
@@ -23,18 +40,22 @@ Multiple references may end up routing to the same underlying entity; they are u
 
 ## Share token
 
-Share links provide anonymous access on [`shareOrigin`](./origins.md#shareorigin). Each link carries a random `token` encoded with [Bech32m](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki) to produce a lowercase, human-typable, URL-safe 64-character string (e.g. `v01sh1qq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qq0sf834`):
+Share links provide anonymous access on [`shareOrigin`](./origins.md#shareorigin). Each link carries a random `token` encoded with [Bech32m](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki) to produce a lowercase, human-typable, URL-safe 64-character string (e.g. `v01st1qq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qqqqqqqq-qq6tvs4u`):
 
 | `hrp`            | `separator` | `data`                                                 | `checksum`           |
 | ---------------- | ----------- | ------------------------------------------------------ | -------------------- |
-| `v01sh`          | `1`         | `qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq` | `0sf834`             |
+| `v01st`          | `1`         | `qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq` | `6tvs4u`             |
 | versioned prefix | fixed `1`   | 256-bit payload (52 5-bit characters)                  | 6-character checksum |
 
 - `hrp` includes a zero-padded two-digit version number (`v01`–`v99`), keeping tokens self-describing and allowing future versions to coexist on the same route.
 - `data` is 256 bits of entropy (e.g. generated from `node:crypto.randomBytes`).
 - `checksum` catches transcription errors before hitting storage.
 
-A distinct token is issued for each `(resource, format)` pair. Tokens are isolated per format so that rotating a leaked `.md` link does not force calendar clients to resubscribe to the corresponding `.ics`, and vice versa.
+A distinct token is issued for each published format under `/spaces/{space-slug}/{feature}/{slug}/` (e.g. a plan `.ics` or `.md`) so that rotating a leaked `.md` link does not force calendar clients to resubscribe to the corresponding `.ics` and vice versa.
+
+Referenced media assets use a separate `media` token scoped to that `/spaces/{space-slug}/{feature}/{slug}/` prefix instead of reusing a document's token, allowing multiple formats (e.g. `.md` and a Google Doc mirror) to reference the same content-addressed media. The `media` token can be shared across assets under the same prefix that have unguessable paths (i.e. opaque identifiers or keyed [content digests](#content-digest)).
+
+Rotating a document token does not inherently rotate its referenced `media`, but if full revocation is required, operators or workflows can opt to rotate the `media` token at the same time and republish all referencing formats.
 
 Share tokens should be treated as bearer secrets and should never be logged.
 
@@ -42,4 +63,4 @@ Share tokens should be treated as bearer secrets and should never be logged.
 
 Slugs are human-readable, stable identifiers used in URLs (such as [`shareOrigin`](./origins.md#shareorigin) paths) and downloaded filenames to provide continuity through changes to the name or title of an entity.
 
-A slug uses lowercase Base36 (`[0-9a-z]`) segments separated by single hyphens (`^[0-9a-z]+(?:-[0-9a-z]+)*$`), with no leading, trailing, or consecutive hyphens.
+Slugs are 4–32 characters long and comprise lowercase Base36 (`[0-9a-z]`) segments separated by single hyphens (`^[0-9a-z]+(?:-[0-9a-z]+)*$`), with no leading, trailing, or consecutive hyphens. The upper bound may be raised to at most 63 characters in future, in accordance with the [RFC 1035](https://datatracker.ietf.org/doc/html/rfc1035#section-2.3.4) DNS label limit, to guarantee forward compatibility with prospective subdomain use.

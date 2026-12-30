@@ -35,16 +35,18 @@ flowchart TB
 
 Syndication currently [selects](../../architecture/storage.md#selection) Durable Object SQLite & R2 for its storage needs.
 
-The `PlanSync` SQLite database holds operational sync state (debouncing, progress, pending deletions for incremental destinations) and plan & connection configuration.
+The `PlanSync` SQLite database holds operational sync state (debouncing, progress, pending deletions for incremental destinations), plan & connection configuration, and encrypted raw [share tokens](../../architecture/identifiers.md#share-token) per `(plan, slot)` (with slots for `ics`, `md`, `media`).
 
 R2 holds plan data and published artefacts, split across separate bindings so e.g. the share worker never has access to private snapshots:
 
 - A `Private` R2 bucket holds `/spaces/{space-id}/plans/{plan-id}/snapshot.json` (overwritten in place [conditionally](#integrity) with [no versioning](#retention)) and mirrored [page covers](#page-covers).
-- A `Published` R2 bucket holds shareable artefacts like e.g. `/spaces/blade-runners/plans/2049/plan.md`, `/spaces/blade-runners/plans/2049/plan.ics`, `/spaces/blade-runners/plans/2049/covers/{item-id}/{cover-id}.jpg`.
+- A `Published` R2 bucket holds shareable artefacts like e.g. `/spaces/blade-runners/plans/2049/plan.md`, `/spaces/blade-runners/plans/2049/plan.ics`, `/spaces/blade-runners/plans/2049/media/v01cd1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqk664gy.jpg`.
 
   Scoping each plan under `/spaces/{space-slug}/plans/{plan-slug}/` lets the share worker resolve objects directly from `{space-slug}` and `{plan-slug}` and lets [periodic reconciliation](#periodic-reconciliation) cheaply list and prune unreferenced objects without cross-space or cross-plan collisions.
 
-  Each published object stores a SHA-512 hash of its [share token](../../architecture/identifiers.md#share-token) in R2 `customMetadata`. The share worker hashes the presented token and compares it in constant time before streaming the object body. Overwriting or deleting the object rotates or revokes its link in one atomic operation.
+  Each published object stores an `HMAC-SHA-512` of its R2 object key, keyed by its full encoded [share token](../../architecture/identifiers.md#share-token), in R2 `customMetadata`. The share worker verifies the presented token against the resolved object key and stored digest in constant time via `crypto.subtle.verify` before streaming the object body. Overwriting or deleting the object rotates or revokes its link in one atomic operation.
+
+  Binding the digest to the object key prevents metadata copied between objects from validating on another path. The HMAC message does not require a domain-separation prefix because its key is a single-purpose random secret (a share token) that already contains a versioned `v01st` prefix and is not reused for other HMAC contexts.
 
   Pre-rendering these assets keeps snapshot processing off the HTTP request path.
 
@@ -375,7 +377,7 @@ An hourly Cron Trigger syncs each active plan on a 24-hour target interval and l
 - Detect unshared or deleted data sources that stop emitting webhooks
 - Recover from missed, dropped, or unroutable webhook events
 - Backfill [normalisation](#normalisation) rule changes across plans that have not been edited recently
-- Sweep private (`/spaces/{space-id}/plans/{plan-id}/covers/`) and published (`/spaces/{space-slug}/plans/{plan-slug}/`) R2 prefixes to prune unreferenced objects that are no longer in use
+- Sweep private (`/spaces/{space-id}/plans/{plan-id}/media/`) and published (`/spaces/{space-slug}/plans/{plan-slug}/`) R2 prefixes to prune unreferenced objects that are no longer in use
 
   (R2 [`list()`](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) returns up to 1,000 keys per page, and `delete()` removes up to 1,000 keys per call.)
 
@@ -389,9 +391,9 @@ A connection-scoped reconciliation run uses the same logic but only refreshes ac
 - Overlapping checkpoints: `PlanSync` records `started` before paging through Notion and advances the saved `checkpoint` to `started - 5 min` only after the private snapshot and all published views succeed, including across multi-alarm continuations. This provides leeway for edits made mid-sync or under clock skew to be re-fetched on the next run.
 - Mass-deletion guard: if a full read would remove an unusually large portion of a plan (e.g. >10 items and >50% of saved items), `PlanSync` aborts the snapshot write, leaves existing snapshots and published views intact, pauses sync for the plan, and emits an [alert](#alerts).
 - Schema validation: before overwriting the snapshot, `PlanSync` also checks that the required properties (`title` and `schedule`) are still present, so a broken Notion schema does not corrupt the snapshot.
-- Deletion propagation: once accepted, deleted items are dropped from the snapshot and their covers are evicted from private R2. Full-file exports (`.ics` and `.md`) omit them on the next overwrite, while separately published cover copies in published R2 are deleted during the publish pass, with [periodic reconciliation](#periodic-reconciliation) sweeping any unreferenced objects from failed or interrupted runs. Stateful, incremental destinations (e.g. Google Calendar) keep deleted item IDs in a pending-deletion list in SQLite until they can confirm removal.
+- Deletion propagation: once accepted, deleted items are dropped from the snapshot and any covers no longer referenced by the snapshot are evicted from private R2. Full-file exports (`.ics` and `.md`) omit them on the next overwrite, while unreferenced cover copies in published R2 are deleted during the publish pass, with [periodic reconciliation](#periodic-reconciliation) sweeping any unreferenced objects from failed or interrupted runs. Stateful, incremental destinations (e.g. Google Calendar) keep deleted item IDs in a pending-deletion list in SQLite until they can confirm removal.
 
-`PlanSync` serialises syncs per plan, preventing concurrent writes across both private and published R2. Conditional writes (`If-Match` / ETag) on the private R2 snapshot add a defensive guard on the read-modify-write step so a stale run fails and re-reads current state before publishing. Mirrored covers are immutable per `cover-id`, and periodic reconciliation catches and overwrites any stale published exports.
+`PlanSync` serialises syncs per plan, preventing concurrent writes across both private and published R2. Conditional writes (`If-Match` / ETag) on the private R2 snapshot add a defensive guard on the read-modify-write step so a stale run fails and re-reads current state before publishing. Mirrored media assets are immutable per `content-digest`, and periodic reconciliation catches and overwrites any stale published exports.
 
 ### Notion API
 
@@ -403,30 +405,39 @@ Single-member Free plan workspaces created before 23 November 2026 are currently
 
 ### Page covers
 
-[Notion page covers](https://developers.notion.com/reference/page#page-object-properties) are mirrored to private R2 at `/spaces/{space-id}/plans/{plan-id}/covers/{item-id}/{cover-id}.{ext}` and recorded in `PlanItem.images`. Views omit pending images without delaying publication. Changing or removing a cover invalidates the old ID and evicts the cached image.
+[Notion page covers](https://developers.notion.com/reference/page#page-object-properties) are mirrored to private R2 at `/spaces/{space-id}/plans/{plan-id}/media/{content-digest}.{ext}` and recorded in `PlanItem.images` with `mime`, `role: cover`, and the upstream `source` key. The `.{ext}` in R2 keys and `shareOrigin` URLs is derived from `mime` via a safe-format allowlist and accommodates clients that rely on URL extensions over `Content-Type` or `Content-Disposition`. Views omit pending images without delaying publication. Changing or removing a cover invalidates the old reference and evicts the cached image once nothing in the snapshot continues to reference its `content-digest`.
 
-`cover-id` hashes a [source key](https://developers.notion.com/reference/file-object) from Notion:
+Storing media flat under `/media/{content-digest}.{ext}` rather than against an item avoids exposing internal item IDs on `shareOrigin` URLs, accommodates plan-level media (e.g. for an index page or section overview), and enables plan-level deduplication. Because `PlanSync` already reads and writes `snapshot.json` in full, eviction can readily gather referenced `content-digest`s across the entire `Plan` snapshot (plan-level, section-level, and item-level fields) in memory without any additional complexity around reference counting.
+
+Each `{content-digest}` follows the [`v01cd` content digest](../../architecture/identifiers.md#content-digest) format:
+
+- Content hashing deduplicates identical images across a plan regardless of the original source.
+- Keying the digest with `plan-id` (which remains private because `shareOrigin` addresses plans by `{plan-slug}`) keeps flat media paths unguessable so they can safely share the dedicated `media` token. Unlike an unkeyed hash, this format prevents an observer from correlating identical images across plans, or calculating a digest for an image locally and probing plans to see if they have the image.
+
+To avoid re-downloading unchanged covers on every sync, `PlanSync` records a namespaced [source key](https://developers.notion.com/reference/file-object) in `PlanItem.images[].source` with visibility restricted to the `platform operator` [audience](./model.md#audiences):
 
 - Notion-hosted file (uploaded via UI): `file.url` without its pre-signed query string
 - File uploaded via the Notion API: `file_upload.id`
 - External file: `external.url`
 
-`PlanSync` compares the incoming source key with the existing key/URL in `PlanItem.images`, with new or changed covers added to the pending cover queue in SQLite. Each [alarm](https://developers.cloudflare.com/durable-objects/api/alarms/) invocation processes a batch of covers with at most 6 downloads in flight. R2 writes count against the [internal service allowance](https://developers.cloudflare.com/workers/platform/limits/#subrequests), so a full batch of 40 cover images with 1 external `GET` per cover still leaves headroom below the 50 external subrequest limit. The batch ends early if URL redirects or retries would exhaust that budget. Progress is saved and remaining work scheduled for a subsequent invocation; due incremental syncs and periodic reconciliations take priority over image mirroring.
+`PlanSync` compares the incoming source key against `PlanItem.images[].source` and enqueues new or changed covers in SQLite. Each [alarm](https://developers.cloudflare.com/durable-objects/api/alarms/) invocation processes a batch of covers, hashing their contents and writing to R2. R2 writes count against the [internal service allowance](https://developers.cloudflare.com/workers/platform/limits/#subrequests), so a full batch of 40 cover images with 1 external `GET` per cover still leaves headroom below the 50 external subrequest limit. The batch ends early if URL redirects or retries would exhaust that budget. Progress is saved and remaining work scheduled for a subsequent invocation; due incremental syncs and periodic reconciliations take priority over image mirroring.
 
-Image references in [share links](../../architecture/origins.md#shareorigin) require separate mirroring to published R2.
+Image references in [share links](../../architecture/origins.md#shareorigin) require separate mirroring to published R2 and are served at `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/media/{content-digest}.{ext}?token={token}` using the dedicated `media` token for the plan.
 
 ## Publishing
 
 ### Share links
 
-Each published format is served on [`shareOrigin`](../../architecture/origins.md#shareorigin) under its own token:
+Each published format is served on [`shareOrigin`](../../architecture/origins.md#shareorigin) under its own token, alongside a separate per-plan `media` token for referenced assets:
 
 - `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}.ics?token={token}`
 - `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}.md?token={token}`
 
 Links may be shared privately or through the [web app](offline.md). Because calendar clients fetch `.ics` feeds without signing in, anyone who saved the URL can continue reading it even if they are removed from the space.
 
-Share links can be rotated on demand via [`ctrlOrigin`](../../architecture/origins.md#ctrlorigin) for a single file, a set of files, a plan, or all plans. Rotation deletes old tokens and cached copies, returns an error with no redirect for old URLs, and keeps event UIDs intact so subscribers can simply resubscribe to the new `.ics` URL.
+Share links can be rotated on demand via [`ctrlOrigin`](../../architecture/origins.md#ctrlorigin) for a single slot (`ics`, `md`, or `media`), a set of slots, a plan, or all plans. Rotation replaces the encrypted token in SQLite and overwrites the corresponding R2 objects with the new token digest so old URLs return an error with no redirect, and keeps event UIDs intact so subscribers can simply resubscribe to the new `.ics` URL. Rotating `.md` does not inherently rotate `media`, as other outputs like a Google Doc mirror may reference the same content-addressed media, though operators may choose to rotate `media` at the same time and republish all referencing formats.
+
+Revoking a slot deletes the corresponding R2 objects.
 
 ### Markdown
 

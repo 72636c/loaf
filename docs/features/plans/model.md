@@ -77,6 +77,7 @@ Each entry specifies a `base` default that applies across the board, along with 
 
 A `PlanItem` has some fields that support differing data depths depending on what the source provides:
 
+- `images` records each asset's `id` (a [content digest](../../architecture/identifiers.md#content-digest)), IANA `mime` type, optional `role` (e.g. `cover`), and optional upstream `source` key (used by sync to detect unchanged remote assets and avoid redundant fetches). `mime` is stored as the source of truth from which canonical `.{ext}`s can be derived. R2 keys and URLs retain extensions for clients that rely on them over `Content-Type` or `Content-Disposition`.
 - `locations` can hold plain-text labels, or structured data with coordinates.
 - `reservation.confirmed` can hold a boolean, or an RFC 9557 date or timestamp if the source denotes _when_ the reservation was confirmed.
 
@@ -113,9 +114,12 @@ availability:
       state: open | closed
 images:
   - id: string
+    mime: string
+    role: null | cover
+    source: null | string
 links:
   - uri: string
-locations: # locations[0] is the primary location
+locations: # locations[0] is the assumed main location
   - name: string
     address: null | string
     coordinates:
@@ -163,10 +167,11 @@ sync:
 
 Each `PlanItem` property is mapped to a fixed visibility tier:
 
-| Audience    | Auth                 | Examples                           |
-| ----------- | -------------------- | ---------------------------------- |
-| Organiser   | Plan manager sign-in | `source.ref`                       |
-| Member      | Plan member sign-in  | `attendees`, `reservation.details` |
-| Link-holder | Share link URL       | `schedule`, `summary`,`title`      |
+| Audience          | Auth                                                           | Examples                           |
+| ----------------- | -------------------------------------------------------------- | ---------------------------------- |
+| Platform operator | [`ctrlOrigin`](../../architecture/origins.md#ctrlorigin)       | `images[].source`                  |
+| Organiser         | [`webOrigin`](../../architecture/origins.md#weborigin) sign-in |                                    |
+| Member            | `webOrigin` sign-in                                            | `attendees`, `reservation.details` |
+| Link-holder       | Share link URL                                                 | `schedule`, `summary`, `title`     |
 
 Each view selects only the fields it needs from those permitted for its target audience.
