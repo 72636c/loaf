@@ -49,7 +49,7 @@ Share links provide anonymous access on [`shareOrigin`](./origins.md#shareorigin
 
 - `hrp` includes a zero-padded two-digit version number (`v01`–`v99`), keeping tokens self-describing and allowing future versions to coexist on the same route.
 - `data` is 256 bits of entropy (e.g. generated from `node:crypto.randomBytes`).
-- `checksum` catches transcription errors when tokens are entered or verified by tools and workers.; direct R2 serving on `shareOrigin` does not verify it at the edge.
+- `checksum` catches transcription errors when tokens are entered or verified by tools and workers; direct R2 serving on `shareOrigin` does not verify it at the edge.
 
 A distinct token is issued for each published format under `/spaces/{space-slug}/{feature}/{slug}/{token}/` (e.g. a plan `ics` or `md` slot) so that rotating a leaked `.md` link does not force calendar clients to resubscribe to the corresponding `.ics` and vice versa.
 
