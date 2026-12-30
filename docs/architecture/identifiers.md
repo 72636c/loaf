@@ -11,7 +11,7 @@ Content digests provide immutable, content-addressed handles for external-facing
 
 - `hrp` uses a zero-padded two-digit version number (`v01`–`v99`) so future hashing schemes can coexist in storage and migrate lazily.
 - `data` is the first 256 bits of `HMAC-SHA-512` over `'v01cd:' + assetBytes`, keyed by the [`eid`](#entity-identifier) of the owning resource (e.g. `plan-id`). Prepending `'v01cd:'` provides cryptographic domain separation if the entity identifier is reused as an HMAC key for another derivation. Truncating to 256 bits (implementing `HMAC-SHA-512-256`, not `HMAC-SHA-512/256`) fits within the Bech32m 90-character limit while retaining 128-bit collision resistance and 256-bit preimage resistance. (Internal-only digests that are not exposed in URLs need not follow this pattern and can retain the full 512-bit `HMAC-SHA-512`.)
-- `checksum` lets edge workers reject malformed or corrupted paths before hitting R2.
+- `checksum` catches corrupted paths when validated by workers or tools (such as private media routes on [`webOrigin`](./origins.md#weborigin)); direct R2 serving on `shareOrigin` does not verify it at the edge.
 
 Content digests do not strict require features such as a checksum given they are generated and consumed by software, but they reuse the share token format for symmetry and shared encoding tooling.
 
@@ -49,15 +49,15 @@ Share links provide anonymous access on [`shareOrigin`](./origins.md#shareorigin
 
 - `hrp` includes a zero-padded two-digit version number (`v01`–`v99`), keeping tokens self-describing and allowing future versions to coexist on the same route.
 - `data` is 256 bits of entropy (e.g. generated from `node:crypto.randomBytes`).
-- `checksum` catches transcription errors before hitting storage.
+- `checksum` catches transcription errors when tokens are entered or verified by tools and workers.; direct R2 serving on `shareOrigin` does not verify it at the edge.
 
-A distinct token is issued for each published format under `/spaces/{space-slug}/{feature}/{slug}/` (e.g. a plan `.ics` or `.md`) so that rotating a leaked `.md` link does not force calendar clients to resubscribe to the corresponding `.ics` and vice versa.
+A distinct token is issued for each published format under `/spaces/{space-slug}/{feature}/{slug}/{token}/` (e.g. a plan `ics` or `md` slot) so that rotating a leaked `.md` link does not force calendar clients to resubscribe to the corresponding `.ics` and vice versa.
 
-Referenced media assets use a separate `media` token scoped to that `/spaces/{space-slug}/{feature}/{slug}/` prefix instead of reusing a document's token, allowing multiple formats (e.g. `.md` and a Google Doc mirror) to reference the same content-addressed media. The `media` token can be shared across assets under the same prefix that have unguessable paths (i.e. opaque identifiers or keyed [content digests](#content-digest)).
+Referenced media assets use a separate `media` token scoped to `/spaces/{space-slug}/{feature}/{slug}/{token}/media/` instead of reusing a document's token, allowing multiple formats (e.g. `.md` and a Google Doc mirror) to reference the same content-addressed media. The `media` token can be shared across assets under the same prefix that have unguessable paths (i.e. opaque identifiers or keyed [content digests](#content-digest)).
 
 Rotating a document token does not inherently rotate its referenced `media`, but if full revocation is required, operators or workflows can opt to rotate the `media` token at the same time and republish all referencing formats.
 
-Share tokens should be treated as bearer secrets and should never be logged.
+Share tokens should be treated as bearer secrets and excluded from application logs.
 
 ## Slug
 

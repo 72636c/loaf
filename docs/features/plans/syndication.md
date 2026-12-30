@@ -11,7 +11,7 @@ Syndication sources a plan from Notion, normalises it to a JSON snapshot in R2, 
 flowchart TB
   Notion@{ shape: cloud, label: "Notion" } -->|webhooks| Api
   Google@{ shape: cloud, label: "Google Calendar" }
-  LinkHolder@{ shape: terminal, label: "link holder" } -.-|"provide share link with token<br>▽"| Share
+  LinkHolder@{ shape: terminal, label: "link holder" } -.-|"fetch share link<br>▽"| PubR2
 
   subgraph CF["Cloudflare"]
     Api@{ shape: process, label: "api.<br><small>Worker</small>" } -->|"incremental sync<br>or full read"| PlanSync
@@ -21,10 +21,9 @@ flowchart TB
       PlanSyncLogic@{ shape: process, label: "application logic" } -->|"config, debounce,<br>deletions, sync state"| SQLite@{ shape: database, label: "SQLite" }
     end
 
-    PlanSync -->|".md, .ics<br>+ token metadata"| PubR2@{ shape: bucket, label: "published<br><small>R2</small>" }
     PlanSync -->|plan snapshots,<br>media caches| PrivR2@{ shape: bucket, label: "private<br><small>R2</small>" }
     PlanSync -->|stale syncs,<br>redaction alerts| Issues@{ shape: cloud, label: "Workers Issues" }
-    Share@{ shape: process, label: "share.<br><small>Worker</small>" } -..-|"validate & stream resource<br>▽"| PubR2
+    PlanSync -->|".ics, .md,<br>media"| PubR2@{ shape: bucket, label: "share.<br><small>Published R2</small>" }
   end
 
   Notion -.-|"△<br>query data sources,<br>media, pages"| PlanSync
@@ -37,18 +36,17 @@ Syndication currently [selects](../../architecture/storage.md#selection) Durable
 
 The `PlanSync` SQLite database holds operational sync state (debouncing, progress, pending deletions for incremental destinations), plan & connection configuration, and encrypted raw [share tokens](../../architecture/identifiers.md#share-token) per `(plan, slot)` (with slots for `ics`, `md`, `media`).
 
-R2 holds plan data and published artefacts, split across separate bindings so e.g. the share worker never has access to private snapshots:
+R2 holds plan data and published artefacts, split across separate buckets so the public [`shareOrigin`](../../architecture/origins.md#shareorigin) custom domain never exposes private snapshots:
 
 - A `Private` R2 bucket holds `/spaces/{space-id}/plans/{plan-id}/snapshot.json` (overwritten in place [conditionally](#integrity) with [no versioning](#retention)) and mirrored [page covers](#page-covers).
-- A `Published` R2 bucket holds shareable artefacts like e.g. `/spaces/blade-runners/plans/2049/plan.md`, `/spaces/blade-runners/plans/2049/plan.ics`, `/spaces/blade-runners/plans/2049/media/v01cd1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqk664gy.jpg`.
+- A `Published` R2 bucket is served directly on `shareOrigin` via an R2 custom domain behind the Cloudflare CDN, hosting shareable artefacts such as:
+  - `/spaces/blade-runners/plans/2049/{token}/plan.md`
+  - `/spaces/blade-runners/plans/2049/{token}/plan.ics`
+  - `/spaces/blade-runners/plans/2049/{token}/media/v01cd1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqk664gy.jpg`
 
-  Scoping each plan under `/spaces/{space-slug}/plans/{plan-slug}/` lets the share worker resolve objects directly from `{space-slug}` and `{plan-slug}` and lets [periodic reconciliation](#periodic-reconciliation) cheaply list and prune unreferenced objects without cross-space or cross-plan collisions.
+  Scoping each plan under `/spaces/{space-slug}/plans/{plan-slug}/` and each token slot under `/{token}/` maps URL paths directly to R2 object keys, isolates the rotation and edge rules of each slot, and lets [periodic reconciliation](#periodic-reconciliation) cheaply list and prune unreferenced objects without cross-space or cross-plan collisions.
 
-  Each published object stores an `HMAC-SHA-512` of its R2 object key, keyed by its full encoded [share token](../../architecture/identifiers.md#share-token), in R2 `customMetadata`. The share worker verifies the presented token against the resolved object key and stored digest in constant time via `crypto.subtle.verify` before streaming the object body. Overwriting or deleting the object rotates or revokes its link in one atomic operation.
-
-  Binding the digest to the object key prevents metadata copied between objects from validating on another path. The HMAC message does not require a domain-separation prefix because its key is a single-purpose random secret (a share token) that already contains a versioned `v01st` prefix and is not reused for other HMAC contexts.
-
-  Pre-rendering these assets keeps snapshot processing off the HTTP request path.
+  Pre-rendering these assets keeps snapshot processing off the HTTP request path. `PlanSync` sets `Content-Type`, `Content-Disposition` (`{plan-slug}.{ext}` for document downloads), and `Cache-Control` in R2 `httpMetadata`, while Cloudflare rules apply edge TTLs and security response headers per [`shareOrigin`](../../architecture/origins.md#shareorigin).
 
 ### Secrets
 
@@ -56,7 +54,8 @@ Credentials live in worker secrets scoped to [per-origin trust boundaries](../..
 
 - The API worker holds the Notion webhook `verification_token`.
 - `PlanSync` holds the Notion OAuth client credentials for code exchange and token refresh, the token encryption key, the Google OAuth 2.0 client credentials and user refresh token.
-- The share worker holds only the published R2 binding.
+
+`shareOrigin` is served directly from `Published` R2 without a worker and holds no worker secrets.
 
 ### Retention
 
@@ -92,7 +91,7 @@ Notifications can be forwarded via [automations](https://developers.cloudflare.c
 
 Two Workers Free limits apply to each invocation and shape `PlanSync`:
 
-- 10 ms CPU time. This is comfortable for webhook signature verification and streaming pre-rendered R2 objects, but perhaps less so for long reconciliation runs.
+- 10 ms CPU time. This is comfortable for webhook signature verification, though less so for long reconciliation runs.
 - 50 external subrequests (and 1,000 internal service subrequests). To stay within that budget, `PlanSync` uses Notion list/query endpoints, batches Google Calendar writes, and schedules an alarm when approaching the subrequest limit to resume processing/publishing in a subsequent invocation.
 
 Processing may shift to AWS Lambda if these limits prove too tedious.
@@ -422,7 +421,7 @@ To avoid re-downloading unchanged covers on every sync, `PlanSync` records a nam
 
 `PlanSync` compares the incoming source key against `PlanItem.images[].source` and enqueues new or changed covers in SQLite. Each [alarm](https://developers.cloudflare.com/durable-objects/api/alarms/) invocation processes a batch of covers, hashing their contents and writing to R2. R2 writes count against the [internal service allowance](https://developers.cloudflare.com/workers/platform/limits/#subrequests), so a full batch of 40 cover images with 1 external `GET` per cover still leaves headroom below the 50 external subrequest limit. The batch ends early if URL redirects or retries would exhaust that budget. Progress is saved and remaining work scheduled for a subsequent invocation; due incremental syncs and periodic reconciliations take priority over image mirroring.
 
-Image references in [share links](../../architecture/origins.md#shareorigin) require separate mirroring to published R2 and are served at `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/media/{content-digest}.{ext}?token={token}` using the dedicated `media` token for the plan.
+Image references in [share links](../../architecture/origins.md#shareorigin) require separate mirroring to published R2 and are served at `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/{token}/media/{content-digest}.{ext}` using the dedicated `media` token for the plan.
 
 ## Publishing
 
@@ -430,14 +429,15 @@ Image references in [share links](../../architecture/origins.md#shareorigin) req
 
 Each published format is served on [`shareOrigin`](../../architecture/origins.md#shareorigin) under its own token, alongside a separate per-plan `media` token for referenced assets:
 
-- `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}.ics?token={token}`
-- `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}.md?token={token}`
+- `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/{token}/plan.ics`
+- `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/{token}/plan.md`
+- `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/{token}/media/{content-digest}.{ext}`
 
 Links may be shared privately or through the [web app](offline.md). Because calendar clients fetch `.ics` feeds without signing in, anyone who saved the URL can continue reading it even if they are removed from the space.
 
-Share links can be rotated on demand via [`ctrlOrigin`](../../architecture/origins.md#ctrlorigin) for a single slot (`ics`, `md`, or `media`), a set of slots, a plan, or all plans. Rotation replaces the encrypted token in SQLite and overwrites the corresponding R2 objects with the new token digest so old URLs return an error with no redirect, and keeps event UIDs intact so subscribers can simply resubscribe to the new `.ics` URL. Rotating `.md` does not inherently rotate `media`, as other outputs like a Google Doc mirror may reference the same content-addressed media, though operators may choose to rotate `media` at the same time and republish all referencing formats.
+Share links can be rotated on demand via [`ctrlOrigin`](../../architecture/origins.md#ctrlorigin) for a single slot (`ics`, `md`, or `media`), a set of slots, a plan, or all plans. Rotation replaces the encrypted token in SQLite, writes the slot's objects under the new `/{token}/` prefix by re-rendering documents from `snapshot.json` or copying mirrored covers from `Private` R2, then deletes the old keys. Old URLs return `404` with no redirect once the short edge cache TTL expires. Calendar event UIDs are left intact so subscribers can simply resubscribe to the new `.ics` URL. Rotating `.md` does not inherently rotate `media`, as other outputs like a Google Doc mirror may reference the same content-addressed media, though operators may choose to rotate `media` at the same time and republish all referencing formats.
 
-Revoking a slot deletes the corresponding R2 objects.
+Revoking a slot deletes the corresponding R2 objects; access ceases once the edge cache TTL expires.
 
 ### Markdown
 

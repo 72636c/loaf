@@ -2,12 +2,12 @@
 
 Loaf splits traffic across origins behind Cloudflare, which hosts DNS, terminates TLS, applies edge rules, and routes each hostname.
 
-| Name                          | Origin                   | Examples                                                                                                  | Audience                                           |
-| ----------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [`webOrigin`](#weborigin)     | `https://{domain}`       | `/`, `/api/plans`                                                                                         | Browser clients with conditional sign-in           |
-| [`apiOrigin`](#apiorigin)     | `https://api.{domain}`   | `/mcp`, `/v1/plans`, `/webhooks/notion`                                                                   | External clients with credentials                  |
-| [`ctrlOrigin`](#ctrlorigin)   | `https://ctrl.{domain}`  | `/`                                                                                                       | Platform operators                                 |
-| [`shareOrigin`](#shareorigin) | `https://share.{domain}` | `/spaces/blade-runners/plans/2049.ics?token={token}`, `/spaces/blade-runners/plans/2049.md?token={token}` | Agents, calendar clients, and others with the link |
+| Name                          | Origin                   | Examples                                                                                                | Audience                                           |
+| ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [`webOrigin`](#weborigin)     | `https://{domain}`       | `/`, `/api/plans`                                                                                       | Browser clients with conditional sign-in           |
+| [`apiOrigin`](#apiorigin)     | `https://api.{domain}`   | `/mcp`, `/v1/plans`, `/webhooks/notion`                                                                 | External clients with credentials                  |
+| [`ctrlOrigin`](#ctrlorigin)   | `https://ctrl.{domain}`  | `/`                                                                                                     | Platform operators                                 |
+| [`shareOrigin`](#shareorigin) | `https://share.{domain}` | `/spaces/blade-runners/plans/2049/{token}/plan.ics`, `/spaces/blade-runners/plans/2049/{token}/plan.md` | Agents, calendar clients, and others with the link |
 
 ## `webOrigin`
 
@@ -32,27 +32,30 @@ Cloudflare skips browser challenges on `apiOrigin` and applies a cache-bypass ru
 
 ## `shareOrigin`
 
-Share links use `https://share.{domain}/spaces/{space-slug}/{feature}/{slug}.{ext}?token={token}` for anonymous, read-only access.
+Share links use `https://share.{domain}/spaces/{space-slug}/{feature}/{slug}/{token}/{path}` for anonymous, read-only access. `shareOrigin` is backed directly by a published R2 bucket attached as a [custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/#custom-domains) behind the Cloudflare CDN, keeping anonymous link and media traffic off the Workers Free request quota.
 
 - `{space-slug}` is the stable, globally unique [`slug`](./identifiers.md#slug) of the owning [space](./spaces.md). Prefixing with `/spaces/` lets us avoid reserving top-level space names like `api`.
-- `{slug}` is a recognisable, non-sensitive [`slug`](./identifiers.md#slug) unique within its space, chosen at creation or publish time and kept stable across renames. It helps with manual verification that the right link is being shared and serves as a readable filename (`{slug}.{ext}`) for downloads.
-- `{token}` is a [share token](./identifiers.md#share-token), passed as a query parameter so Workers Observability can strip it automatically via `observability.redactQueryString` without having to disable invocation logs or traces.
+- `{slug}` is a recognisable, non-sensitive [`slug`](./identifiers.md#slug) unique within its space, chosen at creation or publish time and kept stable across renames. It helps with manual verification that the right link is being shared and serves as the downloaded filename (`{slug}.{ext}`) via `Content-Disposition`.
+- `{token}` is a [share token](./identifiers.md#share-token) placed in the object path so R2 can serve the object directly as a capability URL without worker-side verification. Each published format and media slot uses its own distinct token so slots can rotate independently.
+- `{path}` is a generic filename (e.g. `plan.ics`, `plan.md`) for published documents, or `media/{content-digest}.{ext}` for referenced media.
 
 When shared views reference media (e.g. re-hosted images from an upstream source), those assets are served from `shareOrigin`. This keeps anonymous assets isolated from `webOrigin` session cookies as defence in depth against content-sniffing and stored XSS.
 
-Served assets are gated by a dedicated `media` token scoped to `/spaces/{space-slug}/{feature}/{slug}/` (e.g. a specific plan). Issuing a separate `media` token prevents a copied or proxied media URL from exposing the token for predictable document paths (e.g. `.ics` and `.md`) while letting multiple formats reference the same content-addressed media. The `media` token can be shared across assets under the same prefix that have unguessable paths. Because `media` is an independent token slot, rotating a document share link does not inherently rotate its referenced media; rotating `media` revokes old media URLs and requires republishing every referencing format.
+Served assets are gated by a dedicated `media` token scoped to `/spaces/{space-slug}/{feature}/{slug}/{token}/media/` (e.g. a specific plan). Issuing a separate `media` token prevents a copied or proxied media URL from exposing the token for predictable document paths (e.g. `.ics` and `.md`) while letting multiple formats reference the same content-addressed media. The `media` token can be shared across assets under the same prefix that have unguessable paths. Because `media` is an independent token slot, rotating a document share link does not inherently rotate its referenced media; rotating `media` revokes old media URLs and requires republishing every referencing format.
 
-Share links should be kept out of discoverable pages, sitemaps, and request logs (`observability.redactQueryString`), beyond internal tracking of a coarse last-accessed timestamp to drive inactive link detection. Rotation and revocation are still necessary given anyone with a link can forward it.
+Share links must be kept out of discoverable pages, sitemaps, and application logs. Because `{token}` is part of the URL path, it appears in published R2 object keys and Cloudflare zone analytics. No S3-compatible API tokens are issued against published R2, so bucket listing is limited to platform operators and worker bindings. Rotation and revocation remain necessary given anyone with a link can forward it. Document link inactivity can be reviewed on demand by a platform operator querying zone-level Cloudflare GraphQL Analytics (`httpRequestsAdaptiveGroups` filtered by `clientRequestPath` for document paths).
 
-Cloudflare skips browser challenges, rate-limits requests, and applies a cache bypass rule on `shareOrigin` as defence in depth against edge and upstream-fetch caching. Responses include `Cache-Control: no-store, private`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`. The share worker must not apply long-lived caching to share links and must account for the `token` search param in any short-lived caching.
+Cloudflare skips browser challenges, rate-limits requests, and enforces WAF path and token-prefix checks on `shareOrigin` ahead of R2. Cache Rules set short CDN edge TTLs (e.g. 60 seconds for documents, 300–3600 seconds for immutable content-addressed media, brief `404` caching to reduce R2 reads on invalid probes). As such, revocation is not immediate and rather takes effect once the edge TTL expires.
+
+R2 object `httpMetadata` supplies `Content-Type`, `Content-Disposition` (`inline; filename="{slug}.{ext}"` on documents for readable downloads), and `Cache-Control`: documents use `private, no-cache` to discourage intermediate proxy caching while Cache Rules control edge caching, and immutable media uses `private, max-age=...`. Cloudflare Response Header Transform Rules add `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` to all `shareOrigin` responses, while a separate rule adds `Content-Security-Policy: default-src 'none'; sandbox` on `/{token}/media/` paths.
 
 Invitation links that ask a recipient to sign in or perform an action belong on `webOrigin`.
 
 ## Workers
 
-Cloudflare routes to a separate worker per origin, attached as a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). This keeps each origin's trust boundary in its deployment:
+Cloudflare routes each worker-backed origin (`webOrigin`, `apiOrigin`, and `ctrlOrigin`) to a separate worker attached as a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), while `shareOrigin` is served directly from an R2 custom domain. Keeping a separate worker per dynamic origin preserves each origin's trust boundary in its deployment:
 
-- Each worker holds only the secrets and bindings its origin needs, i.e. the share worker never holds session keys and the web worker never holds webhook signing secrets.
+- Each worker holds only the secrets and bindings its origin needs, i.e. `ctrlOrigin` never holds webhook signing secrets and the web worker never holds Notion sync credentials.
 - Each origin can release and roll back independently, and an [end-to-end test](./releases.md#end-to-end-tests) can readily override the version of a specific origin without touching the others.
 
 Origin workers do not call each other directly to keep secrets isolated and releases independent. Service bindings may be considered if internal, unrouted workers are introduced later (e.g. a worker with storage bindings reused across multiple origins); a target worker incurs no additional request charge but its CPU time is still metered.
