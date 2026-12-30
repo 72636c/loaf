@@ -100,7 +100,7 @@ Processing may shift to AWS Lambda if these limits prove too tedious.
 
 ### Setup
 
-1. As a platform operator, register an unlisted [Notion public integration](https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview) with `Any workspace` as the installation scope and `GET {webOrigin}/api/connections/notion/callback` as the centralised, static [redirect URI](https://www.oauth.com/oauth2-servers/redirect-uris/). Request `Read content` and `User information with email addresses` for [attendee matching](#attendees), and verify a [webhook subscription](https://developers.notion.com/reference/webhooks#step-1-creating-a-webhook-subscription) on `POST {apiOrigin}/webhooks/notion`.
+1. As a platform operator, register an unlisted [Notion public integration](https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview) with `Any workspace` as the installation scope and `GET {webOrigin}/api/connections/notion/callback` as the centralised, static [redirect URI](https://www.oauth.com/oauth2-servers/redirect-uris/). Request `Read content` and `User information with email addresses` for [attendee matching](#attendees), and verify a [webhook subscription](https://developers.notion.com/reference/webhooks#step-1-creating-a-webhook-subscription) on `POST {apiOrigin}/webhooks/notion/{secret}`, substituting in the [edge routing `{secret}`](../../architecture/edge-protection.md#ruleset-management) of the environment.
 
    Hosting the callback under the `/api/` BFF keeps `state` verification and `code` forwarding on the server side, away from client-side routing, service worker interception, and caching.
 
@@ -344,7 +344,7 @@ If a broader trigger arrives while a run is already queued for a plan, `PlanSync
 
 ### Webhook triggers
 
-The API worker receives Notion webhooks on `POST /webhooks/notion` and verifies `X-Notion-Signature` as a `sha256=<hex>` HMAC-SHA256 over the raw request bytes using `verification_token`. It passes through only the event type and routing identifiers to `PlanSync` via its Durable Object binding (which schedules an alarm to rerun itself with a fresh subrequest budget off the request path) then returns either `200 OK` or an error to Notion. Limiting the webhook handler to signature verification and alarm scheduling should keep it well inside 10 ms of CPU time, and leaves the Durable Object to work in the background with alarm chaining to stay within per-invocation limits.
+The API worker receives Notion webhooks on `POST /webhooks/notion/{secret}` and verifies `X-Notion-Signature` as a `sha256=<hex>` HMAC-SHA256 over the raw request bytes using `verification_token`. It passes through only the event type and routing identifiers to `PlanSync` via its Durable Object binding (which schedules an alarm to rerun itself with a fresh subrequest budget off the request path) then returns either `200 OK` or an error to Notion. Limiting the webhook handler to signature verification and alarm scheduling should keep it well inside 10 ms of CPU time, and leaves the Durable Object to work in the background with alarm chaining to stay within per-invocation limits.
 
 Webhook events are used as invalidation hints that a data source may have changed; each sync reads authoritative state from Notion to confirm. `PlanSync` finds every active plan targeting the incoming [`workspace_id`](https://developers.notion.com/reference/webhooks-events-delivery) and data source, and syncs each plan using its configured connection according to the event type:
 
