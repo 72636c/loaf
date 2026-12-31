@@ -16,6 +16,21 @@ export default defineConfig({
   plugins: ['import', 'node', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
   rules: {
     'eslint/func-style': ['error', 'expression'],
+    'eslint/no-restricted-imports': [
+      'error',
+      {
+        paths: [
+          {
+            name: 'crypto',
+            message: 'Use the Web Crypto API (`crypto`) instead.',
+          },
+          {
+            name: 'node:crypto',
+            message: 'Use the Web Crypto API (`crypto`) instead.',
+          },
+        ],
+      },
+    ],
     'eslint/prefer-arrow-callback': 'error',
     'loaf/no-unnecessary-template': 'error',
     'vitest/valid-expect': ['error', { maxArgs: 2 }],
