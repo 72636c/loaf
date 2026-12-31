@@ -361,7 +361,7 @@ For each matched plan, `PlanSync` records the webhook receipt timestamp in SQLit
 
 Synchronisation has some edge cases that require deliberate handling:
 
-- When a Durable Object alarm fails on an uncaught exception, it retries up to 6 times, and alarm scheduling includes backoff for transient failures.
+- When a Durable Object alarm fails on an uncaught exception, it retries up to 6 times, and alarm scheduling includes backoff for transient failures. Alarm chaining logic must cap consecutive retries and abort if pagination or batch progress stalls (i.e. a cursor fails to advance), halting the run and emitting an [alert](#alerts) rather than looping indefinitely.
 - When the integration is revoked or disconnected as a whole, API calls return `401` or token refresh returns `invalid_grant`. `PlanSync` marks the connection invalid, clears tokens, halts connected plans, and emits an [alert](#alerts) per [lifecycle](#lifecycle).
 - When a database or data source is unshared or deleted, webhooks stop arriving and the next [periodic reconciliation](#periodic-reconciliation) query returns `404` (`object_not_found`). `PlanSync` pauses sync for the plan, preserves the last snapshot, and emits an alert.
 - Public OAuth integrations are granted access to specific resources, and this grant may change over time. If an individual page is unshared, Notion omits it from data source queries. The next full read treats it as removed, subject to the [mass-deletion guard](#integrity).
@@ -433,7 +433,7 @@ Each published format is served on [`shareOrigin`](../../architecture/origins.md
 - `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/{token}/plan.md`
 - `https://share.{domain}/spaces/{space-slug}/plans/{plan-slug}/{token}/media/{content-digest}.{ext}`
 
-Links may be shared privately or through the [web app](offline.md). Because calendar clients fetch `.ics` feeds without signing in, anyone who saved the URL can continue reading it even if they are removed from the space.
+Links may be shared privately or through the [web app](web.md). Because calendar clients fetch `.ics` feeds without signing in, anyone who saved the URL can continue reading it even if they are removed from the space.
 
 Share links can be rotated on demand via [`ctrlOrigin`](../../architecture/origins.md#ctrlorigin) for a single slot (`ics`, `md`, or `media`), a set of slots, a plan, or all plans. Rotation replaces the encrypted token in SQLite, writes the slot's objects under the new `/{token}/` prefix by re-rendering documents from `snapshot.json` or copying mirrored covers from `Private` R2, then deletes the old keys. Old URLs return `404` with no redirect once the short edge cache TTL expires. Calendar event UIDs are left intact so subscribers can simply resubscribe to the new `.ics` URL. Rotating `.md` does not inherently rotate `media`, as other outputs like a Google Doc mirror may reference the same content-addressed media, though operators may choose to rotate `media` at the same time and republish all referencing formats.
 
@@ -481,4 +481,4 @@ Calendar views prefix `triage` and `could` item titles with `[TBD] ` and `[Optio
 
 Google My Maps and lists in Google Maps have no write API as of writing. A future extension could generate `.kml`/`.kmz` files grouped by section, category, and/or status for manually import into My Maps.
 
-Map views may also be built in to the [web app](offline.md).
+Map views may also be built in to the [web app](web.md).

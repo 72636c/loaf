@@ -61,3 +61,13 @@ Cloudflare routes each worker-backed origin (`webOrigin`, `apiOrigin`, and `ctrl
 - Each origin can release and roll back independently, and an [end-to-end test](./releases.md#end-to-end-tests) can readily override the version of a specific origin without touching the others.
 
 Origin workers do not call each other directly to keep secrets isolated and releases independent. Service bindings may be considered if internal, unrouted workers are introduced later (e.g. a worker with storage bindings reused across multiple origins); a target worker incurs no additional request charge but its CPU time is still metered.
+
+## DNS & TLS
+
+For each environment, `apexDomain` is registered on Porkbun while authoritative DNS is hosted in a corresponding Cloudflare account. [infra/zone](../../infra/zone) manages the zone, TLS settings, and DNSSEC.
+
+Every Loaf hostname is proxied behind Cloudflare and served over HTTPS. Zones enforce strict origin TLS validation (`ssl: strict`), `X-Content-Type-Options: nosniff`, and HTTP-to-HTTPS redirects for clients that ignore HSTS. They also send HSTS (`max-age=31536000; includeSubDomains`, without `preload`) so browsers without a TLD preload entry upgrade future requests to HTTPS before sending them.
+
+Minimum TLS is set to 1.2 for broad compatibility with calendar clients and webhook senders. TLS 1.3 with 0-RTT (`tls_1_3: zrt`) is enabled for returning clients. Dynamic worker routes reject requests carrying `Early-Data: 1` with `425 Too Early` by default so that early requests do not unintentionally replay non-idempotent work.
+
+Cloudflare issues exact-hostname certificates for custom domains, so hostnames are publicly discoverable in public Certificate Transparency logs.
