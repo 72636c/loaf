@@ -24,11 +24,52 @@ After successful verification of a push to `main`, the CI workflow calls the [CD
 
 Only one deployment should modify an environment at a time. Deployment jobs share environment-wide concurrency groups and are not configured to cancel if a newer job lands partway through. With `queue: max`, [up to 100 jobs can wait](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) without a late CI result displacing a pending deployment for a newer commit.
 
-Serialising deployments does not guarantee commit order. If a newer commit passes CI and is deployed before an older commit finishes verification, deploying the older commit would roll back the newer change. Once a deployment job acquires its concurrency group, it [lists the branches pointing to the verified commit](https://docs.github.com/en/rest/commits/commits#list-branches-for-head-commit). If `main` is absent from the list, the commit is skipped.
+Serialising deployments does not guarantee commit order. If a newer commit passes CI and is deployed before an older commit finishes verification, deploying the older commit would roll back the newer change. Once a deployment job acquires its concurrency group, and immediately before applying changes, it [lists the branches pointing to the verified commit](https://docs.github.com/en/rest/commits/commits#list-branches-for-head-commit). If `main` is in the list, the job deploys that exact commit, else the job skips it.
+
+Deployment jobs build artifacts from the verified commit without reusing caches or artifacts from an originating pull request.
+
+### Infrastructure
+
+Infrastructure is organised into three layers under `infra/`:
+
+1. [`infra/state`](../../infra/state) is a manual bootstrap layer that creates each environment's R2 state bucket and access token during [one-off environment setup](../runbooks/environments.md#one-off-setup), since IaC cannot create its own state backend and Cloudflare displays token secrets only once.
+2. [`infra/zone`](../../infra/zone) manages the Cloudflare zone, zone-wide settings, and DNSSEC. This layer rarely changes but has high impact when it does, so it is split out from routine `infra/app` changes, and zone credentials are only provided to [zone jobs](#job-layout).
+3. `infra/app` manages the remaining infrastructure that services depend on, such as [edge rules](./edge-protection.md#ruleset-management) and shared account resources.
+
+`infra/zone` and `infra/app` state is separated by layer and environment in R2. Workers configure their own custom domains and bindings with the `cf` CLI rather than in `infra/`.
+
+### Job layout
+
+Deployments apply [`infra/zone` and `infra/app`](#infrastructure) in separate jobs, promoting changes through [test](./releases.md#test-environment) before prod. Each job depends on the previous one and references the GitHub environment of the same name:
+
+| #   | Job/environment | Concurrency group | Steps                                                                                                                                                                                                                             |
+| --- | --------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `test-zone`     | `test`            | <ol><li>Apply <code>infra/zone</code></li></ol>                                                                                                                                                                                   |
+| 2   | `test`          | `test`            | <ol><li>Apply <code>infra/app</code></li><li>Deploy services at 0% traffic</li><li>Run <a href="./releases.md#end-to-end-tests">end-to-end tests</a> against the new versions</li><li>Route traffic to the new versions</li></ol> |
+| 3   | `prod-zone`     | `prod`            | <ol><li>Apply <code>infra/zone</code></li></ol>                                                                                                                                                                                   |
+| 4   | `prod`          | `prod`            | <ol><li>Apply <code>infra/app</code></li><li>Deploy services at 0% traffic</li><li>Run <a href="./releases.md#end-to-end-tests">end-to-end tests</a> against the new versions</li><li>Route traffic to the new versions</li></ol> |
+
+The Cloudflare zone API token is only held by the `test-zone` and `prod-zone` GitHub environments, so a compromised service toolchain cannot directly alter DNS records, TLS settings, or DNSSEC. However, `infra/zone` and `infra/app` share one R2 state bucket, and R2 tokens cannot be scoped to key prefixes, so an application job still has write access to the `infra/zone` state file. This means the job could delete the state file, corrupt it, or craft a misleading diff on the next run, but not modify the Cloudflare zone itself.
+
+Each job repeats the freshness check on acquisition. A failure or newer commit between the two jobs can leave one layer ahead of the other, so changes spanning layers should be backward compatible, as with [changes across workers](./origins.md#workers).
+
+### Secrets
+
+Each environment has its own Cloudflare account and 1Password vault (e.g. `Loaf Prod`). 1Password holds the source copies of the following secrets:
+
+- Cloudflare R2 API token: reads and writes Pulumi infrastructure state in the R2 state bucket.
+- Cloudflare zone API token: applies DNS, TLS, and zone-wide settings in `infra/zone`.
+- State encryption passphrase: encrypts secrets stored in [Pulumi infrastructure state](https://www.pulumi.com/docs/iac/concepts/secrets/).
+
+[fnox](../../fnox.toml) maintains a 1Password vault-based (profile) mapping of secrets, obviating the need to copy or export by hand. `fnox exec` injects secrets for local runs while `fnox push` syncs the same set into the matching GitHub environment.
+
+Deployment jobs on `main` obtain secrets from their GitHub environment.
+
+Workers and `infra/app` use their own Cloudflare API tokens.
 
 ## Caching
 
-With mise's [content-addressed download cache](https://mise.jdx.dev/continuous-integration.html#cache-downloads-not-installs), downloads are checksum-verified against [mise.lock](../../mise.lock) during installation, so tampered entries fail verification before they have a chance to execute.
+CI caches mise's [content-addressed downloads](https://mise.jdx.dev/continuous-integration.html#cache-downloads-not-installs) rather than installed tools. During installation, mise verifies the downloads against [mise.lock](../../mise.lock), so tampered entries fail verification before they have a chance to execute.
 
 Both pnpm caches and `mise-action`'s built-in cache are currently disabled because their contents are not verified in the same way; they may allow a cache written by an untrusted pull request run to be restored into a future privileged job.
 
