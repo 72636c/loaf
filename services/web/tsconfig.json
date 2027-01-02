@@ -1,11 +1,11 @@
 {
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "lib": ["es2024"],
+    "lib": ["es2026"],
     "module": "preserve",
     "moduleResolution": "bundler",
     "noEmit": true,
-    "target": "es2024",
+    "target": "es2026",
     "types": []
   },
   "include": [".cloudflare/types", "src", "cloudflare.config.ts"]

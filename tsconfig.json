@@ -3,6 +3,7 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "noEmit": true,
+    "target": "es2026",
     "types": ["node"]
   },
   // TODO: Handle this better
