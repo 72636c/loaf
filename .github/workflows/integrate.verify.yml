@@ -1,15 +1,7 @@
-name: CI
+name: Integrate / Verify
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-concurrency:
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  workflow_call:
 
 defaults:
   run:
@@ -22,8 +14,8 @@ env:
 permissions: {}
 
 jobs:
-  ci:
-    name: CI
+  verify:
+    name: Verify
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions:
@@ -68,13 +60,3 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - run: mise run test
-
-  cd:
-    name: CD
-    needs: ci
-    if: >-
-      ${{ github.repository == '72636c/loaf' && github.event_name == 'push' &&
-          github.ref == 'refs/heads/main' && !github.event.deleted }}
-    permissions:
-      contents: read
-    uses: $/.github/workflows/cd.yml

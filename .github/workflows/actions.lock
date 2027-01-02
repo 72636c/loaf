@@ -3,13 +3,19 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/cd.yml':
-        - 'bullfrogsec/bullfrog@v0.11.1'
-    '.github/workflows/ci.yml':
+    '.github/workflows/deploy.pulumi.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'bullfrogsec/bullfrog@v0.11.1'
         - 'jdx/mise-action@v5.6.1'
+    '.github/workflows/deploy.yml': []
+    '.github/workflows/integrate.verify.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'bullfrogsec/bullfrog@v0.11.1'
+        - 'jdx/mise-action@v5.6.1'
+    '.github/workflows/integrate.yml': []
+    '.github/workflows/stage.yml': []
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'

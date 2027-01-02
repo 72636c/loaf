@@ -1,0 +1,45 @@
+name: Stage
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled, synchronize]
+
+concurrency:
+  cancel-in-progress: false
+  group: stage-${{ github.event.pull_request.number }}
+  queue: max # Ensure `deploy-stg` runs are not skipped by unrelated `labeled` events
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Stage # Renders as Stage / Verify
+    if: >-
+      ${{ github.repository == '72636c/loaf' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (
+            (github.event.action == 'labeled' && github.event.label.name == 'deploy-stg') ||
+            (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'deploy-stg'))
+          ) }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/integrate.verify.yml
+
+  stg-infra-zone:
+    name: Staging infra/zone # Renders as Staging infra/zone / Apply
+    needs: verify
+    permissions:
+      contents: read
+    uses: $/.github/workflows/deploy.pulumi.yml
+    with:
+      env: stg
+      layer: zone
+      package: '@loaf/zone'
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PULUMI_BACKEND_URL: ${{ secrets.PULUMI_BACKEND_URL }}
+      PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}

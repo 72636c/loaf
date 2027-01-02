@@ -1,0 +1,103 @@
+name: Deploy / Pulumi
+
+on:
+  workflow_call:
+    inputs:
+      env:
+        description: Environment shorthand (stg, prd)
+        required: true
+        type: string
+      layer:
+        description: /infra layer subdirectory (zone, app)
+        required: true
+        type: string
+      package:
+        description: Workspace package filter for pnpm install
+        required: true
+        type: string
+    secrets:
+      AWS_ACCESS_KEY_ID:
+        required: true
+      AWS_SECRET_ACCESS_KEY:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      PULUMI_BACKEND_URL:
+        required: true
+      PULUMI_CONFIG_PASSPHRASE:
+        required: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_LOCKED: yes
+  MISE_SKILLS_FETCH: no
+
+permissions: {}
+
+jobs:
+  apply:
+    name: Apply
+    environment: ${{ inputs.env }}-infra-${{ inputs.layer }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    concurrency:
+      cancel-in-progress: false
+      group: deploy-${{ inputs.env }}-infra-${{ inputs.layer }}
+      queue: max
+    steps:
+      - uses: bullfrogsec/bullfrog@v0.11.1
+        with:
+          allowed-domains: |
+            api.cloudflare.com
+            api.github.com
+            get.pulumi.com
+            github.com
+            mise-versions.jdx.dev
+            nodejs.org
+            objects.githubusercontent.com
+            registry.npmjs.org
+            release-assets.githubusercontent.com
+            tuf-repo-cdn.sigstore.dev
+            tuf-repo.github.com
+            *.r2.cloudflarestorage.com
+          collect-process-info: 'false'
+          egress-policy: block
+          enable-sudo: 'false'
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@v6.1.0
+        with:
+          key: mise-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
+          path: ~/.cache/mise/downloads-cas
+
+      - uses: jdx/mise-action@v5.6.1
+        with:
+          cache: false
+          sha256: ccb47c46a9e728ab2fb7943219d8ea42ab290084febd5fe090253d1a6484aba7
+          version: 2026.12.14
+
+      - env:
+          PACKAGE: ${{ inputs.package }}
+        run: pnpm install --filter "${PACKAGE}..." --ignore-scripts # Skip workerd installation
+
+      - env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LAYER: ${{ inputs.layer }}
+          PULUMI_BACKEND_URL: ${{ secrets.PULUMI_BACKEND_URL }}
+          PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
+          PULUMI_SKIP_UPDATE_CHECK: 'true'
+          STACK: ${{ inputs.env }}
+        run: pulumi up --cwd "infra/${LAYER}" --diff --non-interactive --refresh --stack "${STACK}" --yes

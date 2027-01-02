@@ -1,6 +1,6 @@
 # Edge protection
 
-Workers Free has a 100,000 daily request allowance shared across every worker in an account. Separate [prod & test accounts](./releases.md#test-environment) isolate their respective budgets, while static offloading serves cacheable assets without invoking workers and edge controls filter unwanted traffic before they run.
+Workers Free has a 100,000 daily request allowance shared across every worker in an account. Separate [production & staging accounts](./releases.md#staging-environment) isolate their respective budgets, while static offloading serves cacheable assets without invoking workers and edge controls filter unwanted traffic before they run.
 
 Cloudflare evaluates automatic L7 DDoS mitigation, [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), [WAF custom rules](https://developers.cloudflare.com/waf/custom-rules/), and [rate limits](https://developers.cloudflare.com/waf/rate-limiting-rules/) ahead of workers. Requests blocked or stopped by a challenge at the edge consume zero worker quota.
 

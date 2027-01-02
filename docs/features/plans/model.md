@@ -54,7 +54,7 @@ sections:
     description: null | string
 
 source:
-  ref: prod.plan.notion.v1.0000000
+  ref: prd.plan.notion.v1.0000000
   url: null | string
 
 sync:
@@ -155,7 +155,7 @@ reservation:
 # Metadata
 
 source:
-  ref: prod.item.notion.v1.0000000
+  ref: prd.item.notion.v1.0000000
   updated: null | RFC 9557 date-time
   url: null | string
 

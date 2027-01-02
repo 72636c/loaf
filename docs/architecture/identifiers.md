@@ -23,14 +23,14 @@ Entities that require a human-readable identifier should additionally have a [sl
 
 ## Entity reference
 
-Entity references (`eref`s) provide stable addressing for mirrored and native entities. They are rendered in a period-delimited 5-ary format (e.g. `prod.plan.loaf.v1.0000000`):
+Entity references (`eref`s) provide stable addressing for mirrored and native entities. They are rendered in a period-delimited 5-ary format (e.g. `prd.plan.loaf.v1.0000000`):
 
-| `environment`      | `entity`      | `source`             | `format`       | `key`             |
+| `env`              | `entity`      | `source`             | `format`       | `key`             |
 | ------------------ | ------------- | -------------------- | -------------- | ----------------- |
-| `prod`             | `plan`        | `loaf`               | `v1`           | `0000000`         |
+| `prd`              | `plan`        | `loaf`               | `v1`           | `0000000`         |
 | isolation boundary | domain entity | addressing authority | packing format | packed identifier |
 
-- `environment` is drawn from a small, closed set (e.g. `prod`, `test`), allowing a future breaking change to the outer grammar to introduce a distinct leading prefix like `v2.` without collisions.
+- `env` is drawn from a small, closed set (`prd` for production, `stg` for staging), allowing a future breaking change to the outer grammar to introduce a distinct leading prefix like `v2.` without collisions.
 - `format` is scoped to `source` and defines what `key` represents and how it is packed (e.g. `plan.notion.v1` may pack a workspace UUID and data source UUID together). Formats may coexist in parallel during migrations or when a source supports multiple addressing methods.
 - `key` is encoded in lowercase RFC 4648 `base32hex` (`[0-9a-v]`) with elided padding. This standardised power-of-two encoding preserves leading zero bytes and maintains lexicographic sort order. A checksum is omitted because entity references are produced and consumed primarily by software. Key matter must not contain enumerable or sensitive data given the current specification does not feature encryption.
 

@@ -1,0 +1,19 @@
+name: Integrate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: true
+  group: integrate-${{ github.event.pull_request.number || github.ref }}
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Integrate # Renders as Integrate / Verify
+    permissions:
+      contents: read
+    uses: $/.github/workflows/integrate.verify.yml

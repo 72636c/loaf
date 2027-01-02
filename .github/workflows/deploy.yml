@@ -1,0 +1,58 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: false
+  group: deploy-${{ github.ref }}
+  queue: single
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Deploy # Renders as Deploy / Verify
+    permissions:
+      contents: read
+    uses: $/.github/workflows/integrate.verify.yml
+
+  stg-infra-zone:
+    name: Staging infra/zone # Renders as Staging infra/zone / Apply
+    needs: verify
+    if: ${{ github.repository == '72636c/loaf' }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/deploy.pulumi.yml
+    with:
+      env: stg
+      layer: zone
+      package: '@loaf/zone'
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PULUMI_BACKEND_URL: ${{ secrets.PULUMI_BACKEND_URL }}
+      PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
+
+  prd-infra-zone:
+    name: Production infra/zone # Renders as Production infra/zone / Apply
+    needs: stg-infra-zone
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/deploy.pulumi.yml
+    with:
+      env: prd
+      layer: zone
+      package: '@loaf/zone'
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PULUMI_BACKEND_URL: ${{ secrets.PULUMI_BACKEND_URL }}
+      PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
