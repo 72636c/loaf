@@ -6,7 +6,11 @@
   "dependencies": {
     "@loaf/1password": "workspace:*",
     "@loaf/cloudflare": "workspace:*",
+    "@loaf/core": "workspace:*",
+    "@loaf/porkbun": "workspace:*",
     "@pulumi/cloudflare": "catalog:",
-    "@pulumi/pulumi": "catalog:"
+    "@pulumi/pulumi": "catalog:",
+    "valibot": "catalog:",
+    "yaml": "catalog:"
   }
 }

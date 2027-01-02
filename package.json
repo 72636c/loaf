@@ -3,20 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node scripts/shellcheck.ts && oxfmt --check && oxlint --deny-warnings && tsc && pnpm --recursive run check && pnpm --recursive run build",
+    "check": "node scripts/shellcheck.ts && oxfmt --check && pnpm run types && oxlint --deny-warnings && tsc && pnpm --recursive run check && pnpm --recursive run build",
     "fix": "oxfmt --write && oxlint --fix",
-    "postinstall": "pnpm --dir services/web exec cf workers types",
-    "test": "vitest run"
+    "test": "vitest run",
+    "types": "pnpm --recursive run types"
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",
-    "@porkbunllc/cli": "catalog:",
     "@types/node": "catalog:",
+    "cf": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
-    "valibot": "catalog:",
     "vitest": "catalog:"
   },
   "devEngines": {

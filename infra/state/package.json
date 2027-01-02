@@ -5,6 +5,7 @@
   "dependencies": {
     "@loaf/1password": "workspace:*",
     "@loaf/cloudflare": "workspace:*",
+    "@loaf/core": "workspace:*",
     "valibot": "catalog:"
   }
 }

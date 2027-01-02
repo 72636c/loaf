@@ -1,0 +1,17 @@
+{
+  "name": "@loaf/porkbun",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@loaf/core": "workspace:*",
+    "@loaf/node": "workspace:*",
+    "@porkbunllc/cli": "catalog:",
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

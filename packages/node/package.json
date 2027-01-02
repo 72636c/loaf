@@ -1,0 +1,14 @@
+{
+  "name": "@loaf/node",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./exec": "./exec.ts"
+  },
+  "dependencies": {
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

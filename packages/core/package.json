@@ -1,0 +1,20 @@
+{
+  "name": "@loaf/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./dns": "./dns.ts",
+    "./env": "./env.ts"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
