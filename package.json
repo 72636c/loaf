@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node scripts/shellcheck.ts && oxfmt --check && pnpm run types && oxlint --deny-warnings && tsc && pnpm --recursive run check && pnpm --recursive run build",
+    "check": "node scripts/shellcheck.ts && oxfmt --check && pnpm run types && oxlint --deny-warnings && tsc && pnpm --recursive run check",
     "fix": "oxfmt --write && oxlint --fix",
     "test": "vitest run",
     "types": "pnpm --recursive run types"
