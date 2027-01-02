@@ -10,7 +10,10 @@ const script = join(import.meta.dirname, 'shellcheck.ts');
 it('fails when Git cannot list files', () => {
   const env = { GIT_CONFIG_COUNT: '1' };
 
-  const result = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [script], {
+    env,
+    encoding: 'utf8',
+  });
 
   expect(result.status).not.toBe(0);
   expect(result.stderr).toContain('missing config key GIT_CONFIG_KEY_0');
@@ -25,7 +28,10 @@ it('checks untracked .sh files', ({ onTestFinished }) => {
 
   writeFileSync(join(cwd, 'example.sh'), '#!/bin/sh\necho $value\n');
 
-  const result = spawnSync(process.execPath, [script], { cwd, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [script], {
+    cwd,
+    encoding: 'utf8',
+  });
 
   expect(result.status, result.stderr).toBe(1);
   expect(result.stdout).toContain('SC2086');

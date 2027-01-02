@@ -13,7 +13,15 @@ export default defineConfig({
     reportUnusedDisableDirectives: 'error',
     typeAware: true,
   },
-  plugins: ['import', 'node', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
+  plugins: [
+    'import',
+    'node',
+    'oxc',
+    'promise',
+    'typescript',
+    'unicorn',
+    'vitest',
+  ],
   rules: {
     'eslint/func-style': ['error', 'expression'],
     'eslint/no-restricted-imports': [
